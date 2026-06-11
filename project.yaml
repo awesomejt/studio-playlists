@@ -1,0 +1,29 @@
+name: studio-playlists
+family: creator-studio
+description: YouTube playlist management — ordered video references with cached snapshots, todos, Todoist sync.
+repo: github.com/<owner>/studio-playlists
+owner: Jason Taylor
+status: planned
+created: 2026-06-11
+language: python
+stack:
+  - python-3.14
+  - flask
+  - flask-restx
+  - sqlalchemy
+  - alembic
+  - uv
+  - pytest
+  - postgres-18
+depends_on:
+  - repo: studio-shared
+    artifact: studio-core (python)
+  - repo: studio-videos
+    artifact: snapshot read API (runtime, degrades gracefully)
+consumed_by:
+  - studio-cli
+  - studio-web
+ports:
+  api: 5002
+  db_dev: 5434
+migrated_from: course-management (content_items where content_type='playlist', plus child videos)

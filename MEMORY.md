@@ -1,0 +1,42 @@
+# MEMORY — studio-playlists
+
+Durable context for agents and future sessions. Append decisions with dates; read at
+session start (per AGENTS.md).
+
+## Identity
+
+- Owns playlist identity, ordered membership, publishing state. Part of Creator Studio.
+- Siblings: studio-videos (system of record for videos — we hold `video_ref_id` + cached
+  snapshots), studio-courses (unrelated), studio-cli / studio-web (clients),
+  studio-shared (`studio-core`), studio-deploy.
+- Born 2026-06-11 from the `course-management` monorepo refactor (blueprint in that
+  repo's `refactor/` folder).
+
+## Decisions
+
+- **2026-06-11 — Reference + cache, not shared DB.** Playlist items carry `video_ref_id`
+  (no Postgres FK across apps) plus cached display fields. Reads never depend on
+  studio-videos being reachable; refresh is explicit and reports staleness.
+- **2026-06-11 — Placeholders are first-class.** A playlist can be drafted before its
+  videos exist in studio-videos; linking later preserves position.
+- **2026-06-11 — Deferrable unique `(playlist_id, position)`** so reorder is one atomic
+  transaction with dense positions.
+- **2026-06-11 — Typed schema over generic content table** (family-wide decision; see
+  refactor RECOMMENDATIONS.md).
+- **2026-06-11 — Shared behavior from studio-core only** (todos, audit, settings,
+  Todoist, observability).
+
+## Operator context
+
+- Solo developer (Jason): Flask advanced, Go comfortable, React novice. Container-first
+  validation. Homelab k3s. Todoist local-first sync (push + scheduled pull, no public
+  webhook).
+
+## Gotchas / open questions
+
+- Snapshot contract is pinned to a studio-videos version — bump fixtures and pin
+  together, never separately.
+- Migration: old playlists' child videos become studio-videos records *first*, then items
+  here referencing the new IDs (ID map produced by the migration script).
+- YouTube Data API sync is deliberately deferred; don't let its absence leak `youtube_*`
+  writes into odd places — those columns are manual-entry until that phase.

@@ -1,0 +1,28 @@
+# studio-playlists — TODO
+
+## Phase 0 — Bootstrap
+- [ ] Scaffold repo: pyproject (uv), Dockerfile, compose (api :5002, pg :5434, test profile), ruff, .gitignore, CI
+- [ ] Wire `studio-core` (git tag pin); app factory + healthz/metrics/logging
+- [ ] Alembic 0001: organizations, playlists, playlist_items, enums
+- [ ] studio_core factories: todos, audit, settings, integration_* (0002)
+
+## Phase 1 — Core API
+- [ ] Playlists CRUD + archive + filters + slug generation, org scoping, audit, tests
+- [ ] Items: add linked/placeholder, edit, remove, link-placeholder flow
+- [ ] Atomic reorder endpoint (`PUT /playlists/{id}/items/order`) + dense-position invariant tests
+- [ ] Derived totals in playlist read (count, duration sum, unpublished-linked count)
+
+## Phase 2 — Interop
+- [ ] `videos_client.py` + `POST /playlists/{id}/refresh-items` with per-item report
+- [ ] Vendor snapshot contract fixtures from studio-videos; contract test in CI
+- [ ] Org-match validation on link/refresh
+- [ ] Export / idempotent import; integration-tests container (videos API stubbed)
+
+## Phase 3 — Todoist
+- [ ] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks
+- [ ] Reconcile loop verified against test account
+
+## Phase 4 — Production & beyond
+- [ ] k8s base + overlays; register in studio-deploy
+- [ ] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
+- [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)
