@@ -11,7 +11,7 @@ from studio_core.orgs import request_organization
 
 from .contracts import register_models
 from .models import Organization, Playlist, PlaylistItem, db
-from .videos_client import bulk_snapshots, get_snapshot
+from .videos_client import VideosServiceError, bulk_snapshots, get_snapshot
 
 _PLAYLIST_STATUSES = ("planning", "assembling", "publishing", "published", "archived")
 _PLAYLIST_VISIBILITIES = ("public", "unlisted", "private")
@@ -75,7 +75,10 @@ def _derived(playlist: Playlist) -> dict:
 
 
 def _validate_video_ref_or_abort(ns: Namespace, video_ref_id: int, org_key: str):
-    snap = get_snapshot(video_ref_id, org_key)
+    try:
+        snap = get_snapshot(video_ref_id, org_key)
+    except VideosServiceError:
+        ns.abort(502, "Videos service unavailable")
     if snap is None:
         ns.abort(404, "Linked video not found for organization")
     return snap
@@ -461,7 +464,10 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             items = PlaylistItem.query.filter_by(playlist_id=playlist_id).all()
             linked_ids = [i.video_ref_id for i in items if i.video_ref_id]
 
-            snapshots = bulk_snapshots(linked_ids, org_key)
+            try:
+                snapshots = bulk_snapshots(linked_ids, org_key)
+            except VideosServiceError:
+                ns.abort(502, "Videos service unavailable")
             now = datetime.now(UTC)
             report = []
             for item in items:
