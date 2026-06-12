@@ -1,8 +1,13 @@
 .venv/
+.uv/
 __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 dist/
 *.egg-info/
-.ruff_cache/
+.env
+.env.local
+*.secrets.env
