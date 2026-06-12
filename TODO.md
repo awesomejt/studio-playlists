@@ -15,7 +15,7 @@
 ## Phase 2 — Interop
 - [x] `videos_client.py` + `POST /playlists/{id}/refresh-items` with per-item report
 - [x] Vendor snapshot contract fixtures from studio-videos; contract test in CI
-- [ ] Org-match validation on link/refresh
+- [x] Org-match validation on link/refresh
 - [x] Export / idempotent import
 - [ ] integration-tests container (videos API stubbed)
 
@@ -25,5 +25,5 @@
 
 ## Phase 4 — Production & beyond
 - [ ] k8s base + overlays; register in studio-deploy
-- [ ] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
+- [x] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
 - [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)

@@ -26,7 +26,13 @@ def upgrade() -> None:
         sa.Column("action", sa.String(50), nullable=False),
         sa.Column("actor", sa.String(100), nullable=False, server_default="system"),
         sa.Column("changes", sa.JSON, server_default="{}"),
-        sa.Column("created_at", sa.DateTime, nullable=False, server_default=sa.func.now(), index=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime,
+            nullable=False,
+            server_default=sa.func.now(),
+            index=True,
+        ),
     )
 
     op.create_table(
@@ -71,7 +77,13 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("organization", sa.String(100), nullable=False, index=True),
         sa.Column("provider", sa.String(50), nullable=False, server_default="todoist", index=True),
-        sa.Column("connection_id", sa.Integer, sa.ForeignKey("integration_connections.id"), nullable=False, index=True),
+        sa.Column(
+            "connection_id",
+            sa.Integer,
+            sa.ForeignKey("integration_connections.id"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("local_entity_type", sa.String(50), nullable=False, index=True),
         sa.Column("local_entity_id", sa.Integer, nullable=False, index=True),
         sa.Column("remote_entity_type", sa.String(50), nullable=False),
@@ -88,7 +100,13 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("organization", sa.String(100), nullable=False, index=True),
         sa.Column("provider", sa.String(50), nullable=False, server_default="todoist", index=True),
-        sa.Column("connection_id", sa.Integer, sa.ForeignKey("integration_connections.id"), nullable=False, index=True),
+        sa.Column(
+            "connection_id",
+            sa.Integer,
+            sa.ForeignKey("integration_connections.id"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("cursor", sa.Text),
         sa.Column("last_pull_at", sa.DateTime),
         sa.Column("last_push_at", sa.DateTime),

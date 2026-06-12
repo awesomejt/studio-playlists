@@ -47,6 +47,13 @@ session start (per AGENTS.md).
   Two-phase reorder (offset+1000 then final) for SQLite immediate-unique-check compatibility.
   Derived totals (item_count, total_duration_seconds, unpublished_linked_count) computed in-memory.
 
+- **2026-06-12 — Phase 2 review cleanup.** Added generated `openapi.json` with a drift
+  test; fixed migration lint formatting. Linked playlist items now validate
+  `video_ref_id` through studio-videos using the current organization and seed local
+  cache fields from the snapshot. Refresh tests assert the org header contract via
+  `bulk_snapshots(..., organization)`. Import coverage proves `extra.migrated_from_id`
+  is preserved. Offline suite: 44 tests pass; ruff clean.
+
 ## Gotchas / open questions
 
 - Snapshot contract is pinned to a studio-videos version — bump fixtures and pin

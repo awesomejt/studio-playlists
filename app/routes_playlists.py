@@ -11,7 +11,7 @@ from studio_core.orgs import request_organization
 
 from .contracts import register_models
 from .models import Organization, Playlist, PlaylistItem, db
-from .videos_client import bulk_snapshots
+from .videos_client import bulk_snapshots, get_snapshot
 
 _PLAYLIST_STATUSES = ("planning", "assembling", "publishing", "published", "archived")
 _PLAYLIST_VISIBILITIES = ("public", "unlisted", "private")
@@ -72,6 +72,20 @@ def _derived(playlist: Playlist) -> dict:
         "total_duration_seconds": total_duration,
         "unpublished_linked_count": unpublished_linked,
     }
+
+
+def _validate_video_ref_or_abort(ns: Namespace, video_ref_id: int, org_key: str):
+    snap = get_snapshot(video_ref_id, org_key)
+    if snap is None:
+        ns.abort(404, "Linked video not found for organization")
+    return snap
+
+
+def _apply_snapshot_cache(item: PlaylistItem, snap: dict) -> None:
+    item.cached_title = snap["title"]
+    item.cached_youtube_video_id = snap.get("youtube_video_id")
+    item.cached_duration_seconds = snap.get("duration_seconds")
+    item.cached_status = snap["status"]
 
 
 def make_namespace(record, *, path: str = "/playlists") -> Namespace:
@@ -283,8 +297,9 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             if not video_ref_id and not title:
                 ns.abort(400, "Either video_ref_id (linked) or title (placeholder) is required")
 
-            # Auto-title from cached snapshot (client provides title for linked items)
-            cached_title = title or f"Video #{video_ref_id}"
+            snap = None
+            if video_ref_id:
+                snap = _validate_video_ref_or_abort(ns, int(video_ref_id), org_key)
 
             # Next position = max existing + 1
             max_pos = db.session.execute(
@@ -295,9 +310,11 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                 playlist_id=playlist_id,
                 position=max_pos + 1,
                 video_ref_id=video_ref_id,
-                cached_title=cached_title,
+                cached_title=snap["title"] if snap else title,
                 notes=data.get("notes"),
             )
+            if snap:
+                _apply_snapshot_cache(item, snap)
             db.session.add(item)
             db.session.flush()
 
@@ -333,7 +350,16 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
 
             data = request.get_json() or {}
             if "video_ref_id" in data:
-                item.video_ref_id = data["video_ref_id"]
+                video_ref_id = data["video_ref_id"]
+                if video_ref_id is None:
+                    item.video_ref_id = None
+                    item.cached_youtube_video_id = None
+                    item.cached_duration_seconds = None
+                    item.cached_status = None
+                else:
+                    snap = _validate_video_ref_or_abort(ns, int(video_ref_id), org_key)
+                    item.video_ref_id = video_ref_id
+                    _apply_snapshot_cache(item, snap)
             if "title" in data:
                 item.cached_title = data["title"]
             if "notes" in data:
@@ -440,10 +466,7 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                     report.append({"item_id": item.id, "status": "missing",
                                    "video_ref_id": item.video_ref_id})
                     continue
-                item.cached_title = snap["title"]
-                item.cached_youtube_video_id = snap.get("youtube_video_id")
-                item.cached_duration_seconds = snap.get("duration_seconds")
-                item.cached_status = snap["status"]
+                _apply_snapshot_cache(item, snap)
                 item.cache_refreshed_at = now
                 report.append({"item_id": item.id, "status": "refreshed",
                                "video_ref_id": item.video_ref_id})

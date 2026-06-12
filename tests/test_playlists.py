@@ -3,8 +3,20 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 
 HEADERS = {"X-Organization": "default", "Content-Type": "application/json"}
+
+
+def video_snapshot(video_id: int = 42, title: str = "Linked Video") -> dict:
+    return {
+        "id": video_id,
+        "title": title,
+        "slug": title.lower().replace(" ", "-"),
+        "youtube_video_id": "abc123",
+        "duration_seconds": 600,
+        "status": "published",
+    }
 
 
 def post_playlist(client, payload: dict) -> dict:
@@ -177,9 +189,26 @@ def test_add_placeholder(client, default_org):
 
 def test_add_linked(client, default_org):
     p = post_playlist(client, {"title": "Linked Playlist"})
-    item = add_item(client, p["id"], {"video_ref_id": 42, "title": "Linked Video"})
+    with patch("app.routes_playlists.get_snapshot", return_value=video_snapshot()) as get_snapshot:
+        item = add_item(client, p["id"], {"video_ref_id": 42, "title": "Ignored Client Title"})
+
+    get_snapshot.assert_called_once_with(42, "default")
     assert item["video_ref_id"] == 42
+    assert item["cached_title"] == "Linked Video"
+    assert item["cached_status"] == "published"
     assert item["position"] == 1
+
+
+def test_add_linked_rejects_video_from_other_org(client, default_org):
+    p = post_playlist(client, {"title": "Linked Playlist"})
+    with patch("app.routes_playlists.get_snapshot", return_value=None):
+        resp = client.post(
+            f"/playlists/{p['id']}/items",
+            data=json.dumps({"video_ref_id": 42, "title": "Linked Video"}),
+            headers=HEADERS,
+        )
+
+    assert resp.status_code == 404
 
 
 def test_items_positions_sequential(client, default_org):
@@ -205,11 +234,17 @@ def test_add_item_missing_ref_and_title(client, default_org):
 def test_edit_item(client, default_org):
     p = post_playlist(client, {"title": "Edit Items"})
     item = add_item(client, p["id"], {"title": "Old Title"})
-    resp = client.put(
-        f"/playlists/{p['id']}/items/{item['id']}",
-        data=json.dumps({"title": "New Title", "video_ref_id": 99}),
-        headers=HEADERS,
-    )
+    with patch(
+        "app.routes_playlists.get_snapshot",
+        return_value=video_snapshot(99, "Snapshot Title"),
+    ) as get_snapshot:
+        resp = client.put(
+            f"/playlists/{p['id']}/items/{item['id']}",
+            data=json.dumps({"title": "New Title", "video_ref_id": 99}),
+            headers=HEADERS,
+        )
+
+    get_snapshot.assert_called_once_with(99, "default")
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["cached_title"] == "New Title"

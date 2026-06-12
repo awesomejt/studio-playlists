@@ -44,9 +44,21 @@ def post_playlist(client, payload):
 
 
 def add_item(client, playlist_id, payload):
-    resp = client.post(
-        f"/playlists/{playlist_id}/items", data=json.dumps(payload), headers=HEADERS
-    )
+    if payload.get("video_ref_id"):
+        snap = SNAPSHOT_CONTRACT | {
+            "id": payload["video_ref_id"],
+            "title": payload.get("title") or SNAPSHOT_CONTRACT["title"],
+        }
+        with patch("app.routes_playlists.get_snapshot", return_value=snap):
+            resp = client.post(
+                f"/playlists/{playlist_id}/items",
+                data=json.dumps(payload),
+                headers=HEADERS,
+            )
+    else:
+        resp = client.post(
+            f"/playlists/{playlist_id}/items", data=json.dumps(payload), headers=HEADERS
+        )
     assert resp.status_code == 201
     return resp.get_json()
 
@@ -61,9 +73,10 @@ def test_refresh_items_updates_cache(client, default_org):
     add_item(client, p["id"], {"video_ref_id": 42, "title": "Old Title"})
 
     mock_snaps = {42: SNAPSHOT_CONTRACT}
-    with patch("app.routes_playlists.bulk_snapshots", return_value=mock_snaps):
+    with patch("app.routes_playlists.bulk_snapshots", return_value=mock_snaps) as bulk:
         resp = client.post(f"/playlists/{p['id']}/refresh-items", headers=HEADERS)
 
+    bulk.assert_called_once_with([42], "default")
     assert resp.status_code == 200
     body = resp.get_json()
     assert body["refreshed"] == 1
@@ -170,6 +183,20 @@ def test_import_with_items(client, default_org):
     items = client.get(f"/playlists/{result['id']}/items", headers=HEADERS).get_json()
     assert len(items) == 2
     assert items[0]["video_ref_id"] == 10
+
+
+def test_import_preserves_migrated_from_id(client, default_org):
+    payload = [{
+        "title": "Migrated Playlist",
+        "slug": "migrated-playlist",
+        "extra": {"migrated_from_id": 5678},
+    }]
+    resp = client.post("/playlists/import", data=json.dumps(payload), headers=HEADERS)
+
+    assert resp.status_code == 200
+    result = resp.get_json()[0]
+    get_resp = client.get(f"/playlists/{result['id']}", headers=HEADERS)
+    assert get_resp.get_json()["extra"]["migrated_from_id"] == 5678
 
 
 def test_import_not_array(client, default_org):
