@@ -20,8 +20,8 @@
 - [ ] integration-tests container (videos API stubbed)
 
 ## Phase 3 — Todoist
-- [ ] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks
-- [ ] Reconcile loop verified against test account
+- [x] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks
+- [ ] Reconcile loop verified against test account (requires test Todoist credentials)
 
 ## Phase 4 — Production & beyond
 - [ ] k8s base + overlays; register in studio-deploy
