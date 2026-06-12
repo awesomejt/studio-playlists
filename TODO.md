@@ -1,10 +1,10 @@
 # studio-playlists — TODO
 
 ## Phase 0 — Bootstrap
-- [ ] Scaffold repo: pyproject (uv), Dockerfile, compose (api :5002, pg :5434, test profile), ruff, .gitignore, CI
-- [ ] Wire `studio-core` (git tag pin); app factory + healthz/metrics/logging
-- [ ] Alembic 0001: organizations, playlists, playlist_items, enums
-- [ ] studio_core factories: todos, audit, settings, integration_* (0002)
+- [x] Scaffold repo: pyproject (uv), Dockerfile, compose (api :5002, pg :5434, test profile), ruff, .gitignore, CI
+- [x] Wire `studio-core` (local path pin); app factory + healthz/metrics/logging
+- [x] Alembic 0001: organizations, playlists, playlist_items, enums
+- [x] studio_core factories: todos, audit, settings, integration_* (0002)
 
 ## Phase 1 — Core API
 - [ ] Playlists CRUD + archive + filters + slug generation, org scoping, audit, tests

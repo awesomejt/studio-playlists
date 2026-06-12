@@ -32,6 +32,16 @@ session start (per AGENTS.md).
   validation. Homelab k3s. Todoist local-first sync (push + scheduled pull, no public
   webhook).
 
+## Implementation state
+
+- **2026-06-12 — Phase 0 complete.** Scaffold, app factory (healthz/metrics/JSON logging),
+  Alembic migrations 0001 (organizations/playlists/playlist_items + Postgres enums) and 0002
+  (studio_core tables). 5 bootstrap tests pass; ruff clean.
+  studio-core pinned by local path; switch to git tag when repos are pushed.
+  PlaylistItem.video_ref_id is NOT a Postgres FK (cross-service reference); integrity is
+  contract-level, validated at link/refresh time.
+  Deferrable unique constraint on (playlist_id, position) enables atomic reorder in one txn.
+
 ## Gotchas / open questions
 
 - Snapshot contract is pinned to a studio-videos version — bump fixtures and pin

@@ -1,0 +1,62 @@
+# studio-playlists compose — v2 format (no version: key)
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio
+      POSTGRES_DB: studio_playlists
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d studio_playlists"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  api:
+    build:
+      context: ..
+      dockerfile: studio-playlists/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://studio:studio@postgres:5432/studio_playlists
+      SERVICE_NAME: studio-playlists
+    ports:
+      - "5002:5002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  integration-tests:
+    build:
+      context: ..
+      dockerfile: studio-playlists/Dockerfile.test
+    environment:
+      API_URL: http://api:5002
+      DATABASE_URL: postgresql://studio:studio@postgres-test:5432/studio_playlists_test
+    depends_on:
+      api:
+        condition: service_started
+      postgres-test:
+        condition: service_healthy
+    profiles:
+      - test
+
+  postgres-test:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio
+      POSTGRES_DB: studio_playlists_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d studio_playlists_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - test
+
+volumes:
+  pgdata:
