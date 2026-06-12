@@ -24,6 +24,7 @@
 - [x] Manual connect/sync/reconcile verified against test account
 
 ## Phase 4 — Production & beyond
-- [ ] k8s base + overlays; register in studio-deploy
+- [x] App-owned k8s base (Deployment + Service, `/healthz` probes, deploy-owned secrets)
+- [ ] Register k8s base in studio-deploy test/prod overlays after release tag exists
 - [x] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
 - [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)

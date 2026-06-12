@@ -66,6 +66,14 @@ session start (per AGENTS.md).
   runtime dependency, and corrected the `VIDEOS_API_URL` default to studio-videos port
   `5003`. Verification: 44 offline tests pass, Ruff clean, compose integration profile
   2 tests pass.
+- **2026-06-12 — App-owned Kubernetes base added.** `k8s/base` now defines the
+  `studio-playlists` Deployment and ClusterIP Service for studio-deploy to compose by
+  release tag. The Deployment uses the image location
+  `ghcr.io/awesomejt/studio-playlists:0.1.0`, relies on the Dockerfile command to run
+  Alembic before gunicorn, uses `/healthz` probes on port 5002, reads
+  `PLAYLISTS_DATABASE_URL` and Todoist tokens from deploy-owned `studio-app-secrets`,
+  and sets `VIDEOS_API_URL=http://studio-videos:5003`. Deploy overlay registration
+  remains pending until a release tag exists to pin.
 
 ## Gotchas / open questions
 
@@ -73,6 +81,9 @@ session start (per AGENTS.md).
   together, never separately.
 - Local linked-video validation defaults to `http://localhost:5003`; compose/k8s should
   always set `VIDEOS_API_URL` explicitly when studio-videos is not on localhost.
+- The k8s base is buildable on its own, but deploy overlays should not reference it from
+  a floating branch. Add the remote kustomize ref only after `studio-playlists-v...` is
+  tagged and pushed.
 - Migration: old playlists' child videos become studio-videos records *first*, then items
   here referencing the new IDs (ID map produced by the migration script).
 - YouTube Data API sync is deliberately deferred; don't let its absence leak `youtube_*`

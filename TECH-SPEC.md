@@ -19,8 +19,9 @@ studio-playlists/
     contracts.py
     config.py
   migrations/  tests/  integration-tests/
-  docker-compose.yaml    # api :5002 + postgres :5434 + test profile
-  k8s/  pyproject.toml  openapi.json
+  compose.yaml           # api :5002 + postgres :5434 + test profile
+  k8s/base/              # app-owned Kubernetes base, composed by studio-deploy
+  pyproject.toml  openapi.json
 ```
 
 ## Database schema
@@ -109,6 +110,14 @@ Contract fixtures from the studio-videos repo are vendored into tests so drift f
 Same pattern as studio-videos: pytest per route, compose `test` profile integration tests
 (with a stubbed videos API container or responses-mocked client), ruff, openapi drift
 check, image build.
+
+## Kubernetes
+
+The app-owned base is environment-neutral. `studio-deploy` owns namespaces, ingress,
+Postgres, and secret generation, then references this base by immutable release tag. The
+base exposes a ClusterIP Service on port 5002, uses `/healthz` readiness and liveness
+probes, reads `DATABASE_URL` from `studio-app-secrets/PLAYLISTS_DATABASE_URL`, and sets
+`VIDEOS_API_URL` to `http://studio-videos:5003`.
 
 ## Configuration (env)
 

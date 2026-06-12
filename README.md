@@ -24,6 +24,19 @@ no shared database, and the app keeps working when studio-videos is unreachable.
 * [MEMORY.md](MEMORY.md) — seeded decisions and context
 * [project.yaml](project.yaml) — machine-readable project metadata
 
+## Deployment
+
+`k8s/base` contains the app-owned Kubernetes base consumed by `studio-deploy`. The base
+expects deploy-owned secrets named `studio-app-secrets` with `PLAYLISTS_DATABASE_URL`,
+`PLAYLISTS_TODOIST_TEST_API_TOKEN`, and `PLAYLISTS_TODOIST_PROD_API_TOKEN`. It also sets
+`VIDEOS_API_URL` to the in-cluster `studio-videos` Service.
+
+Validate the base with:
+
+```bash
+kubectl kustomize k8s/base
+```
+
 ## Origin
 
 Extracted from the `course-management` monorepo, where playlists were `content_items`
