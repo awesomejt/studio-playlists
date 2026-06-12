@@ -33,8 +33,9 @@
 
 ## Review follow-ups (2026-06-12, see ../REPORT.md)
 - [x] Validate status/visibility on create + import (was DB-level 500); PUT validates before mutation
-- [ ] videos_client: distinguish videos-service-down (502) from video-not-found (404); do not mark items "missing" on transport errors in refresh-items
+- [x] videos_client: raise VideosServiceError on transport errors; routes return 502; 404 only for missing videos (2026-06-12)
+- [x] migration 0003: unique constraint on integration_mappings (2026-06-12)
+- [x] deleted empty app/config.py (2026-06-12)
 - [ ] Audit records for item update + reorder (add/remove are audited; update/reorder are not)
 - [ ] Import: document or implement nested-items reconciliation for existing playlists
-- [ ] Remove or populate empty app/config.py (courses has the real pattern)
 - [ ] Commit openapi.json + drift test (videos has the pattern)
