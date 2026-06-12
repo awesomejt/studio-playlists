@@ -30,3 +30,11 @@
 - [x] Image build/publish workflow: .github/workflows/release.yaml; triggers on studio-playlists-v* tags; pushes ghcr.io/awesomejt/studio-playlists:{version}
 - [x] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
 - [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)
+
+## Review follow-ups (2026-06-12, see ../REPORT.md)
+- [x] Validate status/visibility on create + import (was DB-level 500); PUT validates before mutation
+- [ ] videos_client: distinguish videos-service-down (502) from video-not-found (404); do not mark items "missing" on transport errors in refresh-items
+- [ ] Audit records for item update + reorder (add/remove are audited; update/reorder are not)
+- [ ] Import: document or implement nested-items reconciliation for existing playlists
+- [ ] Remove or populate empty app/config.py (courses has the real pattern)
+- [ ] Commit openapi.json + drift test (videos has the pattern)

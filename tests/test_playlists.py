@@ -105,6 +105,20 @@ def test_create_missing_title(client, default_org):
     assert resp.status_code == 400
 
 
+def test_create_invalid_status(client, default_org):
+    resp = client.post(
+        "/playlists/", data=json.dumps({"title": "X", "status": "bogus"}), headers=HEADERS
+    )
+    assert resp.status_code == 400
+
+
+def test_create_invalid_visibility(client, default_org):
+    resp = client.post(
+        "/playlists/", data=json.dumps({"title": "X", "visibility": "secret"}), headers=HEADERS
+    )
+    assert resp.status_code == 400
+
+
 # ---------------------------------------------------------------------------
 # Playlist detail
 # ---------------------------------------------------------------------------

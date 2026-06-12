@@ -143,14 +143,21 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             if not title:
                 ns.abort(400, "title is required")
 
+            status = data.get("status", "planning")
+            if status not in _PLAYLIST_STATUSES:
+                ns.abort(400, f"Invalid status '{status}'")
+            visibility = data.get("visibility", "public")
+            if visibility not in _PLAYLIST_VISIBILITIES:
+                ns.abort(400, f"Invalid visibility '{visibility}'")
+
             slug = _unique_slug(title, org.id)
             playlist = Playlist(
                 organization_id=org.id,
                 title=title,
                 slug=slug,
                 description=data.get("description"),
-                status=data.get("status", "planning"),
-                visibility=data.get("visibility", "public"),
+                status=status,
+                visibility=visibility,
                 youtube_playlist_id=data.get("youtube_playlist_id"),
                 relative_path=data.get("relative_path"),
                 extra=data.get("extra", {}),
@@ -192,6 +199,11 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             data = request.get_json() or {}
             before = _snapshot(playlist)
 
+            if "status" in data and data["status"] not in _PLAYLIST_STATUSES:
+                ns.abort(400, f"Invalid status '{data['status']}'")
+            if "visibility" in data and data["visibility"] not in _PLAYLIST_VISIBILITIES:
+                ns.abort(400, f"Invalid visibility '{data['visibility']}'")
+
             updatable = ("title", "description", "status", "visibility",
                          "youtube_playlist_id", "relative_path", "extra")
             for key in updatable:
@@ -200,11 +212,6 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
 
             if "title" in data and data["title"] != before["title"]:
                 playlist.slug = _unique_slug(data["title"], org.id, exclude_id=playlist_id)
-
-            if "status" in data and data["status"] not in _PLAYLIST_STATUSES:
-                ns.abort(400, f"Invalid status '{data['status']}'")
-            if "visibility" in data and data["visibility"] not in _PLAYLIST_VISIBILITIES:
-                ns.abort(400, f"Invalid visibility '{data['visibility']}'")
 
             record(
                 organization=org_key,
@@ -527,6 +534,13 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                 title = (entry.get("title") or "").strip()
                 if not title:
                     ns.abort(400, "Each entry requires a 'title'")
+
+                status = entry.get("status")
+                if status and status not in _PLAYLIST_STATUSES:
+                    ns.abort(400, f"Invalid status '{status}' for '{title}'")
+                visibility = entry.get("visibility")
+                if visibility and visibility not in _PLAYLIST_VISIBILITIES:
+                    ns.abort(400, f"Invalid visibility '{visibility}' for '{title}'")
 
                 slug = entry.get("slug") or _slugify(title)
                 existing = Playlist.query.filter_by(

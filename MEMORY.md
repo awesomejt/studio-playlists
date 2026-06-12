@@ -26,6 +26,13 @@ session start (per AGENTS.md).
 - **2026-06-11 — Shared behavior from studio-core only** (todos, audit, settings,
   Todoist, observability).
 
+- **2026-06-12 — Create-time enum validation (suite review, see ../REPORT.md).**
+  `POST /playlists/` and `/playlists/import` now validate `status`/`visibility` before
+  insert (was a Postgres enum error → 500; now 400), and PUT validates before mutating.
+  Known gaps recorded in REPORT.md: videos_client treats a down studio-videos as 404
+  "not found" (should be 502), item update/reorder are not audited, import of an
+  existing playlist ignores nested items.
+
 ## Operator context
 
 - Solo developer (Jason): Flask advanced, Go comfortable, React novice. Container-first
