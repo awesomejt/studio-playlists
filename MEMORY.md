@@ -74,6 +74,13 @@ session start (per AGENTS.md).
   `PLAYLISTS_DATABASE_URL` and Todoist tokens from deploy-owned `studio-app-secrets`,
   and sets `VIDEOS_API_URL=http://studio-videos:5003`. Deploy overlay registration
   remains pending until a release tag exists to pin.
+- **2026-06-12 — GitHub Actions CI added.** `.github/workflows/ci.yaml` checks out
+  `studio-playlists` and sibling `awesomejt/studio-shared` so the current local path pin
+  (`../studio-shared/python/studio-core`) resolves in CI. The job installs UV, runs
+  `uv sync --frozen`, `uv run ruff check .`, and `uv run pytest -q`; pytest includes
+  the committed `openapi.json` drift test. A separate image publish workflow is still
+  needed before release-tag deploy refs can consume
+  `ghcr.io/awesomejt/studio-playlists`.
 
 ## Gotchas / open questions
 

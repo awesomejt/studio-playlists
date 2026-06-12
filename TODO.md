@@ -1,7 +1,8 @@
 # studio-playlists — TODO
 
 ## Phase 0 — Bootstrap
-- [x] Scaffold repo: pyproject (uv), Dockerfile, compose (api :5002, pg :5434, test profile), ruff, .gitignore, CI
+- [x] Scaffold repo: pyproject (uv), Dockerfile, compose (api :5002, pg :5434, test profile), ruff, .gitignore
+- [x] GitHub Actions CI (lint + test + openapi drift)
 - [x] Wire `studio-core` (local path pin); app factory + healthz/metrics/logging
 - [x] Alembic 0001: organizations, playlists, playlist_items, enums
 - [x] studio_core factories: todos, audit, settings, integration_* (0002)
@@ -26,5 +27,6 @@
 ## Phase 4 — Production & beyond
 - [x] App-owned k8s base (Deployment + Service, `/healthz` probes, deploy-owned secrets)
 - [ ] Register k8s base in studio-deploy test/prod overlays after release tag exists
+- [ ] Image build/publish workflow for `ghcr.io/awesomejt/studio-playlists` release tags
 - [x] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
 - [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)
