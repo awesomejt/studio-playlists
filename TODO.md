@@ -27,6 +27,6 @@
 ## Phase 4 — Production & beyond
 - [x] App-owned k8s base (Deployment + Service, `/healthz` probes, deploy-owned secrets)
 - [x] Register k8s base in studio-deploy test/prod overlays — vendored at studio-playlists-v0.1.0 (see studio-deploy k8s/apps/)
-- [ ] Image build/publish workflow for `ghcr.io/awesomejt/studio-playlists` release tags
+- [x] Image build/publish workflow: .github/workflows/release.yaml; triggers on studio-playlists-v* tags; pushes ghcr.io/awesomejt/studio-playlists:{version}
 - [x] Migration support: `extra.migrated_from_id` on import (refactor MIGRATION-PLAN.md)
 - [ ] YouTube Data API playlist sync (stretch — push order/membership to YouTube)
