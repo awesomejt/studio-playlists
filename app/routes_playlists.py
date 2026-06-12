@@ -1,0 +1,412 @@
+"""Playlists CRUD + archive routes."""
+
+from __future__ import annotations
+
+import re
+
+from flask import request
+from flask_restx import Namespace, Resource
+from studio_core.orgs import request_organization
+
+from .contracts import register_models
+from .models import Organization, Playlist, PlaylistItem, db
+
+_PLAYLIST_STATUSES = ("planning", "assembling", "publishing", "published", "archived")
+_PLAYLIST_VISIBILITIES = ("public", "unlisted", "private")
+
+
+def _slugify(text: str) -> str:
+    slug = text.lower().strip()
+    slug = re.sub(r"[^\w\s-]", "", slug)
+    slug = re.sub(r"[\s_]+", "-", slug)
+    slug = re.sub(r"-{2,}", "-", slug)
+    return slug.strip("-")
+
+
+def _unique_slug(title: str, org_id: int, exclude_id: int | None = None) -> str:
+    base = _slugify(title)
+    candidate = base
+    counter = 1
+    while True:
+        q = Playlist.query.filter_by(organization_id=org_id, slug=candidate)
+        if exclude_id:
+            q = q.filter(Playlist.id != exclude_id)
+        if not q.first():
+            return candidate
+        candidate = f"{base}-{counter}"
+        counter += 1
+
+
+def _get_org_or_abort(ns: Namespace, org_key: str):
+    org = Organization.query.filter_by(key=org_key).first()
+    if not org:
+        ns.abort(404, f"Organization '{org_key}' not found")
+    return org
+
+
+def _snapshot(playlist: Playlist) -> dict:
+    return {
+        "id": playlist.id,
+        "title": playlist.title,
+        "slug": playlist.slug,
+        "status": playlist.status,
+        "visibility": playlist.visibility,
+        "youtube_playlist_id": playlist.youtube_playlist_id,
+    }
+
+
+def _derived(playlist: Playlist) -> dict:
+    """Compute derived totals from current items (in-memory, no extra query)."""
+    items = playlist.items
+    total_count = len(items)
+    total_duration = sum(
+        (i.cached_duration_seconds or 0) for i in items if i.video_ref_id
+    )
+    unpublished_linked = sum(
+        1 for i in items if i.video_ref_id and i.cached_status not in ("published", None)
+    )
+    return {
+        "item_count": total_count,
+        "total_duration_seconds": total_duration,
+        "unpublished_linked_count": unpublished_linked,
+    }
+
+
+def make_namespace(record, *, path: str = "/playlists") -> Namespace:
+    ns = Namespace(path.strip("/"), description="Playlist management")
+
+    models = register_models(ns)
+    playlist_model = models["playlist"]
+    playlist_create = models["playlist_create"]
+    playlist_update = models["playlist_update"]
+    playlist_item_model = models["playlist_item"]
+    item_add = models["item_add"]
+    item_update = models["item_update"]
+    reorder_model = models["reorder"]
+
+    @ns.route("/")
+    class PlaylistList(Resource):
+        @ns.marshal_list_with(playlist_model)
+        @ns.doc(params={
+            "status": "Filter by status",
+            "visibility": "Filter by visibility",
+            "q": "Search title",
+        })
+        def get(self):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+
+            q = Playlist.query.filter_by(organization_id=org.id)
+
+            status = request.args.get("status")
+            if status:
+                if status not in _PLAYLIST_STATUSES:
+                    ns.abort(400, f"Invalid status '{status}'")
+                q = q.filter(Playlist.status == status)
+
+            visibility = request.args.get("visibility")
+            if visibility:
+                if visibility not in _PLAYLIST_VISIBILITIES:
+                    ns.abort(400, f"Invalid visibility '{visibility}'")
+                q = q.filter(Playlist.visibility == visibility)
+
+            search = request.args.get("q", "").strip()
+            if search:
+                q = q.filter(Playlist.title.ilike(f"%{search}%"))
+
+            return q.order_by(Playlist.created_at.desc()).all()
+
+        @ns.expect(playlist_create)
+        @ns.marshal_with(playlist_model, code=201)
+        def post(self):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+
+            data = request.get_json() or {}
+            title = (data.get("title") or "").strip()
+            if not title:
+                ns.abort(400, "title is required")
+
+            slug = _unique_slug(title, org.id)
+            playlist = Playlist(
+                organization_id=org.id,
+                title=title,
+                slug=slug,
+                description=data.get("description"),
+                status=data.get("status", "planning"),
+                visibility=data.get("visibility", "public"),
+                youtube_playlist_id=data.get("youtube_playlist_id"),
+                relative_path=data.get("relative_path"),
+                extra=data.get("extra", {}),
+            )
+            db.session.add(playlist)
+            db.session.flush()
+
+            record(
+                organization=org_key,
+                entity_type="playlist",
+                entity_id=str(playlist.id),
+                action="created",
+                after=_snapshot(playlist),
+            )
+            db.session.commit()
+            return playlist, 201
+
+    @ns.route("/<int:playlist_id>")
+    @ns.response(404, "Playlist not found")
+    class PlaylistDetail(Resource):
+        @ns.marshal_with(playlist_model)
+        def get(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+            return playlist
+
+        @ns.expect(playlist_update)
+        @ns.marshal_with(playlist_model)
+        def put(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            data = request.get_json() or {}
+            before = _snapshot(playlist)
+
+            updatable = ("title", "description", "status", "visibility",
+                         "youtube_playlist_id", "relative_path", "extra")
+            for key in updatable:
+                if key in data:
+                    setattr(playlist, key, data[key])
+
+            if "title" in data and data["title"] != before["title"]:
+                playlist.slug = _unique_slug(data["title"], org.id, exclude_id=playlist_id)
+
+            if "status" in data and data["status"] not in _PLAYLIST_STATUSES:
+                ns.abort(400, f"Invalid status '{data['status']}'")
+            if "visibility" in data and data["visibility"] not in _PLAYLIST_VISIBILITIES:
+                ns.abort(400, f"Invalid visibility '{data['visibility']}'")
+
+            record(
+                organization=org_key,
+                entity_type="playlist",
+                entity_id=str(playlist_id),
+                action="updated",
+                before=before,
+                after=_snapshot(playlist),
+            )
+            db.session.commit()
+            return playlist
+
+        @ns.response(204, "Deleted")
+        def delete(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+            if playlist.status == "published":
+                ns.abort(409, "Cannot delete a published playlist; archive it first")
+
+            before = _snapshot(playlist)
+            db.session.delete(playlist)
+            record(
+                organization=org_key,
+                entity_type="playlist",
+                entity_id=str(playlist_id),
+                action="deleted",
+                before=before,
+            )
+            db.session.commit()
+            return "", 204
+
+    @ns.route("/<int:playlist_id>/archive")
+    @ns.response(404, "Playlist not found")
+    class PlaylistArchive(Resource):
+        @ns.marshal_with(playlist_model)
+        def post(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            before = _snapshot(playlist)
+            playlist.status = "archived"
+            record(
+                organization=org_key,
+                entity_type="playlist",
+                entity_id=str(playlist_id),
+                action="archived",
+                before=before,
+                after=_snapshot(playlist),
+            )
+            db.session.commit()
+            return playlist
+
+    # ------------------------------------------------------------------
+    # Items sub-resource
+    # ------------------------------------------------------------------
+
+    @ns.route("/<int:playlist_id>/items")
+    @ns.response(404, "Playlist not found")
+    class PlaylistItemList(Resource):
+        @ns.marshal_list_with(playlist_item_model)
+        def get(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+            return PlaylistItem.query.filter_by(playlist_id=playlist_id).order_by(
+                PlaylistItem.position
+            ).all()
+
+        @ns.expect(item_add)
+        @ns.marshal_with(playlist_item_model, code=201)
+        def post(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            data = request.get_json() or {}
+            video_ref_id = data.get("video_ref_id")
+            title = (data.get("title") or "").strip()
+
+            if not video_ref_id and not title:
+                ns.abort(400, "Either video_ref_id (linked) or title (placeholder) is required")
+
+            # Auto-title from cached snapshot (client provides title for linked items)
+            cached_title = title or f"Video #{video_ref_id}"
+
+            # Next position = max existing + 1
+            max_pos = db.session.execute(
+                db.select(db.func.max(PlaylistItem.position)).filter_by(playlist_id=playlist_id)
+            ).scalar() or 0
+
+            item = PlaylistItem(
+                playlist_id=playlist_id,
+                position=max_pos + 1,
+                video_ref_id=video_ref_id,
+                cached_title=cached_title,
+                notes=data.get("notes"),
+            )
+            db.session.add(item)
+            db.session.flush()
+
+            record(
+                organization=org_key,
+                entity_type="playlist_item",
+                entity_id=str(item.id),
+                action="added",
+                after={
+                    "playlist_id": playlist_id,
+                    "position": item.position,
+                    "video_ref_id": video_ref_id,
+                },
+            )
+            db.session.commit()
+            return item, 201
+
+    @ns.route("/<int:playlist_id>/items/<int:item_id>")
+    @ns.response(404, "Item not found")
+    class PlaylistItemDetail(Resource):
+        @ns.expect(item_update)
+        @ns.marshal_with(playlist_item_model)
+        def put(self, playlist_id: int, item_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            item = db.session.get(PlaylistItem, item_id)
+            if not item or item.playlist_id != playlist_id:
+                ns.abort(404, "Item not found")
+
+            data = request.get_json() or {}
+            if "video_ref_id" in data:
+                item.video_ref_id = data["video_ref_id"]
+            if "title" in data:
+                item.cached_title = data["title"]
+            if "notes" in data:
+                item.notes = data["notes"]
+
+            db.session.commit()
+            return item
+
+        @ns.response(204, "Removed")
+        def delete(self, playlist_id: int, item_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            item = db.session.get(PlaylistItem, item_id)
+            if not item or item.playlist_id != playlist_id:
+                ns.abort(404, "Item not found")
+
+            pos = item.position
+            db.session.delete(item)
+            db.session.flush()
+
+            # Compact positions of subsequent items
+            PlaylistItem.query.filter(
+                PlaylistItem.playlist_id == playlist_id,
+                PlaylistItem.position > pos,
+            ).update({PlaylistItem.position: PlaylistItem.position - 1})
+
+            record(
+                organization=org_key,
+                entity_type="playlist_item",
+                entity_id=str(item_id),
+                action="removed",
+                before={"playlist_id": playlist_id, "position": pos},
+            )
+            db.session.commit()
+            return "", 204
+
+    @ns.route("/<int:playlist_id>/items/order")
+    @ns.response(404, "Playlist not found")
+    class PlaylistItemOrder(Resource):
+        @ns.expect(reorder_model)
+        def put(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            data = request.get_json() or {}
+            ids = data.get("ids") or []
+            if not isinstance(ids, list) or not ids:
+                ns.abort(400, "'ids' must be a non-empty list")
+
+            # Verify all IDs belong to this playlist
+            items = {
+                i.id: i
+                for i in PlaylistItem.query.filter_by(playlist_id=playlist_id).all()
+            }
+            if set(ids) != set(items.keys()):
+                ns.abort(400, "ids must contain exactly the playlist's current item IDs")
+
+            # Two-phase update so SQLite's immediate unique check doesn't fire:
+            # phase 1 — move to temporary positions well outside [1..n]
+            offset = len(ids) + 1000
+            for i, item_id in enumerate(ids, start=offset):
+                items[item_id].position = i
+            db.session.flush()
+            # phase 2 — assign final positions
+            for pos, item_id in enumerate(ids, start=1):
+                items[item_id].position = pos
+
+            db.session.commit()
+            return {"reordered": len(ids)}, 200
+
+    return ns

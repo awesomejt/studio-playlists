@@ -34,13 +34,18 @@ session start (per AGENTS.md).
 
 ## Implementation state
 
-- **2026-06-12 — Phase 0 complete.** Scaffold, app factory (healthz/metrics/JSON logging),
+- **2026-06-11 — Phase 0 complete.** Scaffold, app factory (healthz/metrics/JSON logging),
   Alembic migrations 0001 (organizations/playlists/playlist_items + Postgres enums) and 0002
   (studio_core tables). 5 bootstrap tests pass; ruff clean.
   studio-core pinned by local path; switch to git tag when repos are pushed.
   PlaylistItem.video_ref_id is NOT a Postgres FK (cross-service reference); integrity is
   contract-level, validated at link/refresh time.
   Deferrable unique constraint on (playlist_id, position) enables atomic reorder in one txn.
+- **2026-06-11 — Phase 1 complete.** 29 tests pass, ruff clean.
+  Routes: GET/POST /playlists/, GET/PUT/DELETE /playlists/{id}, POST /{id}/archive,
+  GET/POST /{id}/items, PUT/DELETE /{id}/items/{item_id}, PUT /{id}/items/order.
+  Two-phase reorder (offset+1000 then final) for SQLite immediate-unique-check compatibility.
+  Derived totals (item_count, total_duration_seconds, unpublished_linked_count) computed in-memory.
 
 ## Gotchas / open questions
 

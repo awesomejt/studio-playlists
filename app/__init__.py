@@ -19,6 +19,7 @@ from studio_core.todos import make_namespace as make_todos_ns
 from studio_core.todos import make_todo_model
 
 from .models import Organization, Playlist, db
+from .routes_playlists import make_namespace as make_playlists_ns
 
 
 def _make_todo_source(TodoItem):
@@ -92,6 +93,7 @@ def create_app(config: dict | None = None):
     app = create_studio_app(
         db,
         extra_namespaces=[
+            make_playlists_ns(record),
             make_audit_ns(db, AuditEvent),
             make_todos_ns(db, TodoItem, record, lookup_parent=_lookup_playlist),
             make_settings_ns(db, Setting, record),

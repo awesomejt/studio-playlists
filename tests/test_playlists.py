@@ -1,0 +1,263 @@
+"""Route tests for /playlists + items + reorder."""
+
+from __future__ import annotations
+
+import json
+
+HEADERS = {"X-Organization": "default", "Content-Type": "application/json"}
+
+
+def post_playlist(client, payload: dict) -> dict:
+    resp = client.post("/playlists/", data=json.dumps(payload), headers=HEADERS)
+    assert resp.status_code == 201, resp.get_json()
+    return resp.get_json()
+
+
+def add_item(client, playlist_id: int, payload: dict) -> dict:
+    resp = client.post(
+        f"/playlists/{playlist_id}/items",
+        data=json.dumps(payload),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 201, resp.get_json()
+    return resp.get_json()
+
+
+# ---------------------------------------------------------------------------
+# Playlist list
+# ---------------------------------------------------------------------------
+
+
+def test_list_empty(client, default_org):
+    resp = client.get("/playlists/", headers=HEADERS)
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+
+def test_list_filter_status(client, default_org):
+    post_playlist(client, {"title": "Alpha", "status": "planning"})
+    post_playlist(client, {"title": "Beta", "status": "assembling"})
+
+    resp = client.get("/playlists/?status=planning", headers=HEADERS)
+    data = resp.get_json()
+    assert len(data) == 1
+    assert data[0]["title"] == "Alpha"
+
+
+def test_list_filter_visibility(client, default_org):
+    post_playlist(client, {"title": "Pub", "visibility": "public"})
+    post_playlist(client, {"title": "Priv", "visibility": "private"})
+
+    resp = client.get("/playlists/?visibility=private", headers=HEADERS)
+    data = resp.get_json()
+    assert len(data) == 1
+    assert data[0]["title"] == "Priv"
+
+
+def test_list_search(client, default_org):
+    post_playlist(client, {"title": "Python Series"})
+    post_playlist(client, {"title": "Go Modules"})
+
+    resp = client.get("/playlists/?q=python", headers=HEADERS)
+    data = resp.get_json()
+    assert len(data) == 1
+    assert "Python" in data[0]["title"]
+
+
+def test_list_invalid_status(client, default_org):
+    resp = client.get("/playlists/?status=bogus", headers=HEADERS)
+    assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Playlist create
+# ---------------------------------------------------------------------------
+
+
+def test_create_basic(client, default_org):
+    p = post_playlist(client, {"title": "My Playlist"})
+    assert p["title"] == "My Playlist"
+    assert p["slug"] == "my-playlist"
+    assert p["id"] > 0
+
+
+def test_create_slug_collision(client, default_org):
+    p1 = post_playlist(client, {"title": "Collision"})
+    p2 = post_playlist(client, {"title": "Collision"})
+    assert p1["slug"] == "collision"
+    assert p2["slug"] == "collision-1"
+
+
+def test_create_missing_title(client, default_org):
+    resp = client.post("/playlists/", data=json.dumps({}), headers=HEADERS)
+    assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Playlist detail
+# ---------------------------------------------------------------------------
+
+
+def test_get_playlist(client, default_org):
+    p = post_playlist(client, {"title": "Detail Test"})
+    resp = client.get(f"/playlists/{p['id']}", headers=HEADERS)
+    assert resp.status_code == 200
+    assert resp.get_json()["id"] == p["id"]
+
+
+def test_get_not_found(client, default_org):
+    resp = client.get("/playlists/9999", headers=HEADERS)
+    assert resp.status_code == 404
+
+
+def test_update_playlist(client, default_org):
+    p = post_playlist(client, {"title": "Original"})
+    resp = client.put(
+        f"/playlists/{p['id']}",
+        data=json.dumps({"title": "Updated", "status": "assembling"}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["title"] == "Updated"
+    assert data["status"] == "assembling"
+    assert data["slug"] == "updated"
+
+
+def test_update_invalid_status(client, default_org):
+    p = post_playlist(client, {"title": "X"})
+    resp = client.put(
+        f"/playlists/{p['id']}",
+        data=json.dumps({"status": "bogus"}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 400
+
+
+def test_delete_playlist(client, default_org):
+    p = post_playlist(client, {"title": "To Delete"})
+    resp = client.delete(f"/playlists/{p['id']}", headers=HEADERS)
+    assert resp.status_code == 204
+    assert client.get(f"/playlists/{p['id']}", headers=HEADERS).status_code == 404
+
+
+def test_delete_published_guard(client, default_org):
+    p = post_playlist(client, {"title": "Published"})
+    client.put(f"/playlists/{p['id']}", data=json.dumps({"status": "published"}), headers=HEADERS)
+    resp = client.delete(f"/playlists/{p['id']}", headers=HEADERS)
+    assert resp.status_code == 409
+
+
+def test_archive_playlist(client, default_org):
+    p = post_playlist(client, {"title": "Archive Me"})
+    resp = client.post(f"/playlists/{p['id']}/archive", headers=HEADERS)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "archived"
+
+
+# ---------------------------------------------------------------------------
+# Items
+# ---------------------------------------------------------------------------
+
+
+def test_items_empty(client, default_org):
+    p = post_playlist(client, {"title": "Items Test"})
+    resp = client.get(f"/playlists/{p['id']}/items", headers=HEADERS)
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+
+def test_add_placeholder(client, default_org):
+    p = post_playlist(client, {"title": "Items Playlist"})
+    item = add_item(client, p["id"], {"title": "Placeholder Video"})
+    assert item["cached_title"] == "Placeholder Video"
+    assert item["video_ref_id"] is None
+    assert item["position"] == 1
+
+
+def test_add_linked(client, default_org):
+    p = post_playlist(client, {"title": "Linked Playlist"})
+    item = add_item(client, p["id"], {"video_ref_id": 42, "title": "Linked Video"})
+    assert item["video_ref_id"] == 42
+    assert item["position"] == 1
+
+
+def test_items_positions_sequential(client, default_org):
+    p = post_playlist(client, {"title": "Sequential"})
+    add_item(client, p["id"], {"title": "A"})
+    add_item(client, p["id"], {"title": "B"})
+    add_item(client, p["id"], {"title": "C"})
+
+    items = client.get(f"/playlists/{p['id']}/items", headers=HEADERS).get_json()
+    assert [i["position"] for i in items] == [1, 2, 3]
+
+
+def test_add_item_missing_ref_and_title(client, default_org):
+    p = post_playlist(client, {"title": "Validation"})
+    resp = client.post(
+        f"/playlists/{p['id']}/items",
+        data=json.dumps({}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 400
+
+
+def test_edit_item(client, default_org):
+    p = post_playlist(client, {"title": "Edit Items"})
+    item = add_item(client, p["id"], {"title": "Old Title"})
+    resp = client.put(
+        f"/playlists/{p['id']}/items/{item['id']}",
+        data=json.dumps({"title": "New Title", "video_ref_id": 99}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["cached_title"] == "New Title"
+    assert data["video_ref_id"] == 99
+
+
+def test_delete_item_compacts_positions(client, default_org):
+    p = post_playlist(client, {"title": "Delete Compact"})
+    a = add_item(client, p["id"], {"title": "A"})
+    add_item(client, p["id"], {"title": "B"})
+    add_item(client, p["id"], {"title": "C"})
+
+    client.delete(f"/playlists/{p['id']}/items/{a['id']}", headers=HEADERS)
+
+    items = client.get(f"/playlists/{p['id']}/items", headers=HEADERS).get_json()
+    assert [i["position"] for i in items] == [1, 2]
+
+
+# ---------------------------------------------------------------------------
+# Reorder
+# ---------------------------------------------------------------------------
+
+
+def test_reorder(client, default_org):
+    p = post_playlist(client, {"title": "Reorder"})
+    a = add_item(client, p["id"], {"title": "A"})
+    b = add_item(client, p["id"], {"title": "B"})
+    c = add_item(client, p["id"], {"title": "C"})
+
+    resp = client.put(
+        f"/playlists/{p['id']}/items/order",
+        data=json.dumps({"ids": [c["id"], a["id"], b["id"]]}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 200
+
+    items = client.get(f"/playlists/{p['id']}/items", headers=HEADERS).get_json()
+    titles = [i["cached_title"] for i in items]
+    assert titles == ["C", "A", "B"]
+
+
+def test_reorder_wrong_ids(client, default_org):
+    p = post_playlist(client, {"title": "Bad Reorder"})
+    add_item(client, p["id"], {"title": "Only Item"})
+
+    resp = client.put(
+        f"/playlists/{p['id']}/items/order",
+        data=json.dumps({"ids": [9999]}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 400

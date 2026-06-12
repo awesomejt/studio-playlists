@@ -7,10 +7,10 @@
 - [x] studio_core factories: todos, audit, settings, integration_* (0002)
 
 ## Phase 1 — Core API
-- [ ] Playlists CRUD + archive + filters + slug generation, org scoping, audit, tests
-- [ ] Items: add linked/placeholder, edit, remove, link-placeholder flow
-- [ ] Atomic reorder endpoint (`PUT /playlists/{id}/items/order`) + dense-position invariant tests
-- [ ] Derived totals in playlist read (count, duration sum, unpublished-linked count)
+- [x] Playlists CRUD + archive + filters + slug generation, org scoping, audit, tests
+- [x] Items: add linked/placeholder, edit, remove, link-placeholder flow
+- [x] Atomic reorder endpoint (`PUT /playlists/{id}/items/order`) + dense-position invariant tests
+- [x] Derived totals in playlist read (count, duration sum, unpublished-linked count)
 
 ## Phase 2 — Interop
 - [ ] `videos_client.py` + `POST /playlists/{id}/refresh-items` with per-item report
