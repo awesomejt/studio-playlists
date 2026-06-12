@@ -53,6 +53,9 @@ session start (per AGENTS.md).
   cache fields from the snapshot. Refresh tests assert the org header contract via
   `bulk_snapshots(..., organization)`. Import coverage proves `extra.migrated_from_id`
   is preserved. Offline suite: 44 tests pass; ruff clean.
+- **2026-06-12 — Todoist live check passed.** Using the test token from the parent
+  `.env` (legacy `TODO_API_DEV_TOKEN` fallback), verified status, connect, dry-run sync,
+  live sync, dry-run reconcile, and remote task cleanup against Todoist API v1.
 
 ## Gotchas / open questions
 

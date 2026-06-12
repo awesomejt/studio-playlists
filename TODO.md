@@ -21,7 +21,7 @@
 
 ## Phase 3 — Todoist
 - [x] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks
-- [ ] Reconcile loop verified against test account (requires test Todoist credentials)
+- [x] Manual connect/sync/reconcile verified against test account
 
 ## Phase 4 — Production & beyond
 - [ ] k8s base + overlays; register in studio-deploy
