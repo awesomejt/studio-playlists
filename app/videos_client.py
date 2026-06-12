@@ -18,7 +18,7 @@ class VideoSnapshot(TypedDict):
 
 
 def _videos_url() -> str:
-    return os.environ.get("VIDEOS_API_URL", "http://localhost:5001")
+    return os.environ.get("VIDEOS_API_URL", "http://localhost:5003")
 
 
 def bulk_snapshots(ids: list[int], organization: str) -> dict[int, VideoSnapshot]:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision = "0001"
 down_revision = None
@@ -48,7 +49,7 @@ def upgrade() -> None:
         sa.Column("description", sa.Text),
         sa.Column(
             "status",
-            sa.Enum(
+            postgresql.ENUM(
                 "planning",
                 "assembling",
                 "publishing",
@@ -62,7 +63,7 @@ def upgrade() -> None:
         ),
         sa.Column(
             "visibility",
-            sa.Enum(
+            postgresql.ENUM(
                 "public",
                 "unlisted",
                 "private",

@@ -17,7 +17,7 @@
 - [x] Vendor snapshot contract fixtures from studio-videos; contract test in CI
 - [x] Org-match validation on link/refresh
 - [x] Export / idempotent import
-- [ ] integration-tests container (videos API stubbed)
+- [x] integration-tests container (videos API stubbed)
 
 ## Phase 3 — Todoist
 - [x] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks

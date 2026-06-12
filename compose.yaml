@@ -1,4 +1,13 @@
 # studio-playlists compose — v2 format (no version: key)
+#
+# Dev:
+#   docker compose up --build         # api :5002, pg :5434
+#   docker compose exec -T api uv run pytest -q
+#   docker compose exec -T api uv run alembic upgrade head
+#
+# Integration tests (isolated, with a studio-videos stub):
+#   docker compose --profile test run --rm integration-tests
+
 services:
   postgres:
     image: postgres:18
@@ -34,13 +43,40 @@ services:
       context: ..
       dockerfile: studio-playlists/Dockerfile.test
     environment:
-      API_URL: http://api:5002
-      DATABASE_URL: postgresql://studio:studio@postgres-test:5432/studio_playlists_test
+      API_URL: http://api-test:5002
     depends_on:
-      api:
+      api-test:
         condition: service_started
+    profiles:
+      - test
+
+  api-test:
+    build:
+      context: ..
+      dockerfile: studio-playlists/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://studio:studio@postgres-test:5432/studio_playlists_test
+      SERVICE_NAME: studio-playlists-test
+      VIDEOS_API_URL: http://videos-stub:5003
+      TODOIST_RECONCILE_ENABLED: "false"
+    depends_on:
       postgres-test:
         condition: service_healthy
+      videos-stub:
+        condition: service_healthy
+    profiles:
+      - test
+
+  videos-stub:
+    build:
+      context: ..
+      dockerfile: studio-playlists/Dockerfile.test
+    command: ["uv", "run", "--no-sync", "python", "integration-tests/videos_stub.py"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5003/healthz', timeout=2).read()\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     profiles:
       - test
 

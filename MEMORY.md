@@ -56,11 +56,23 @@ session start (per AGENTS.md).
 - **2026-06-12 — Todoist live check passed.** Using the test token from the parent
   `.env` (legacy `TODO_API_DEV_TOKEN` fallback), verified status, connect, dry-run sync,
   live sync, dry-run reconcile, and remote task cleanup against Todoist API v1.
+- **2026-06-12 — Compose integration-test path implemented.** Added an isolated compose
+  test profile (`api-test`, `postgres-test`, `videos-stub`, `integration-tests`) and
+  HTTP smoke coverage for health, playlist creation, placeholder items, linked items via
+  stubbed studio-videos snapshots, refresh-items, item listing, and export. The API
+  container now runs Alembic migrations before gunicorn; this exposed the same
+  Postgres enum duplication risk seen in studio-courses, so migration `0001` now binds
+  playlist enum columns to the pre-created types. Added Docker ignore files, `gunicorn`
+  runtime dependency, and corrected the `VIDEOS_API_URL` default to studio-videos port
+  `5003`. Verification: 44 offline tests pass, Ruff clean, compose integration profile
+  2 tests pass.
 
 ## Gotchas / open questions
 
 - Snapshot contract is pinned to a studio-videos version — bump fixtures and pin
   together, never separately.
+- Local linked-video validation defaults to `http://localhost:5003`; compose/k8s should
+  always set `VIDEOS_API_URL` explicitly when studio-videos is not on localhost.
 - Migration: old playlists' child videos become studio-videos records *first*, then items
   here referencing the new IDs (ID map produced by the migration script).
 - YouTube Data API sync is deliberately deferred; don't let its absence leak `youtube_*`

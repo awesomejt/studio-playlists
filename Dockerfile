@@ -13,4 +13,5 @@ COPY studio-playlists/app/ ./app/
 COPY studio-playlists/migrations/ ./migrations/
 COPY studio-playlists/alembic.ini ./
 
-CMD ["uv", "run", "--no-sync", "gunicorn", "-b", "0.0.0.0:5002", "app:create_app()"]
+EXPOSE 5002
+CMD ["sh", "-c", "uv run --no-sync alembic upgrade head && uv run --no-sync gunicorn -b 0.0.0.0:5002 'app:create_app()'"]

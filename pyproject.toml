@@ -9,6 +9,7 @@ dependencies = [
     "alembic>=1.13",
     "psycopg2-binary>=2.9",
     "requests>=2.31",
+    "gunicorn>=26.0.0",
 ]
 
 [dependency-groups]
