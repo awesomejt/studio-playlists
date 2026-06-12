@@ -1,8 +1,9 @@
-"""Playlists CRUD + archive routes."""
+"""Playlists CRUD, archive, items, reorder, refresh, export/import routes."""
 
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 from flask import request
 from flask_restx import Namespace, Resource
@@ -10,6 +11,7 @@ from studio_core.orgs import request_organization
 
 from .contracts import register_models
 from .models import Organization, Playlist, PlaylistItem, db
+from .videos_client import bulk_snapshots
 
 _PLAYLIST_STATUSES = ("planning", "assembling", "publishing", "published", "archived")
 _PLAYLIST_VISIBILITIES = ("public", "unlisted", "private")
@@ -408,5 +410,145 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
 
             db.session.commit()
             return {"reordered": len(ids)}, 200
+
+    # ------------------------------------------------------------------
+    # Refresh items — re-pull snapshots from studio-videos
+    # ------------------------------------------------------------------
+
+    @ns.route("/<int:playlist_id>/refresh-items")
+    @ns.response(404, "Playlist not found")
+    class PlaylistRefreshItems(Resource):
+        def post(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+
+            items = PlaylistItem.query.filter_by(playlist_id=playlist_id).all()
+            linked_ids = [i.video_ref_id for i in items if i.video_ref_id]
+
+            snapshots = bulk_snapshots(linked_ids, org_key)
+            now = datetime.now(UTC)
+            report = []
+            for item in items:
+                if not item.video_ref_id:
+                    report.append({"item_id": item.id, "status": "placeholder"})
+                    continue
+                snap = snapshots.get(item.video_ref_id)
+                if snap is None:
+                    report.append({"item_id": item.id, "status": "missing",
+                                   "video_ref_id": item.video_ref_id})
+                    continue
+                item.cached_title = snap["title"]
+                item.cached_youtube_video_id = snap.get("youtube_video_id")
+                item.cached_duration_seconds = snap.get("duration_seconds")
+                item.cached_status = snap["status"]
+                item.cache_refreshed_at = now
+                report.append({"item_id": item.id, "status": "refreshed",
+                               "video_ref_id": item.video_ref_id})
+
+            db.session.commit()
+            return {"refreshed": len([r for r in report if r["status"] == "refreshed"]),
+                    "items": report}
+
+    # ------------------------------------------------------------------
+    # Export / Import
+    # ------------------------------------------------------------------
+
+    @ns.route("/<int:playlist_id>/export")
+    @ns.response(404, "Playlist not found")
+    class PlaylistExport(Resource):
+        def get(self, playlist_id: int):
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+            playlist = db.session.get(Playlist, playlist_id)
+            if not playlist or playlist.organization_id != org.id:
+                ns.abort(404, "Playlist not found")
+            items = PlaylistItem.query.filter_by(
+                playlist_id=playlist_id
+            ).order_by(PlaylistItem.position).all()
+            return {
+                "title": playlist.title,
+                "slug": playlist.slug,
+                "description": playlist.description,
+                "status": playlist.status,
+                "visibility": playlist.visibility,
+                "youtube_playlist_id": playlist.youtube_playlist_id,
+                "relative_path": playlist.relative_path,
+                "extra": playlist.extra,
+                "items": [
+                    {
+                        "position": i.position,
+                        "video_ref_id": i.video_ref_id,
+                        "cached_title": i.cached_title,
+                        "notes": i.notes,
+                    }
+                    for i in items
+                ],
+            }
+
+    @ns.route("/import")
+    class PlaylistImport(Resource):
+        def post(self):
+            """Idempotent import — upserts on org+slug."""
+            org_key = request_organization()
+            org = _get_org_or_abort(ns, org_key)
+
+            data = request.get_json()
+            if not isinstance(data, list):
+                ns.abort(400, "Expected a JSON array of playlist objects")
+
+            results = []
+            for entry in data:
+                title = (entry.get("title") or "").strip()
+                if not title:
+                    ns.abort(400, "Each entry requires a 'title'")
+
+                slug = entry.get("slug") or _slugify(title)
+                existing = Playlist.query.filter_by(
+                    organization_id=org.id, slug=slug
+                ).first()
+
+                if existing:
+                    for key in ("title", "description", "status", "visibility",
+                                "youtube_playlist_id", "relative_path", "extra"):
+                        if key in entry:
+                            setattr(existing, key, entry[key])
+                    db.session.flush()
+                    results.append({"id": existing.id, "slug": slug, "action": "updated"})
+                else:
+                    playlist = Playlist(
+                        organization_id=org.id,
+                        title=title,
+                        slug=slug,
+                        description=entry.get("description"),
+                        status=entry.get("status", "planning"),
+                        visibility=entry.get("visibility", "public"),
+                        youtube_playlist_id=entry.get("youtube_playlist_id"),
+                        relative_path=entry.get("relative_path"),
+                        extra=entry.get("extra", {}),
+                    )
+                    db.session.add(playlist)
+                    db.session.flush()
+
+                    for item_data in (entry.get("items") or []):
+                        cached_title = (
+                            item_data.get("cached_title")
+                            or f"Video #{item_data.get('video_ref_id')}"
+                        )
+                        item = PlaylistItem(
+                            playlist_id=playlist.id,
+                            position=item_data["position"],
+                            video_ref_id=item_data.get("video_ref_id"),
+                            cached_title=cached_title,
+                            notes=item_data.get("notes"),
+                        )
+                        db.session.add(item)
+
+                    results.append({"id": playlist.id, "slug": slug, "action": "created"})
+
+            db.session.commit()
+            return results
 
     return ns

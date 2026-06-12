@@ -13,10 +13,11 @@
 - [x] Derived totals in playlist read (count, duration sum, unpublished-linked count)
 
 ## Phase 2 — Interop
-- [ ] `videos_client.py` + `POST /playlists/{id}/refresh-items` with per-item report
-- [ ] Vendor snapshot contract fixtures from studio-videos; contract test in CI
+- [x] `videos_client.py` + `POST /playlists/{id}/refresh-items` with per-item report
+- [x] Vendor snapshot contract fixtures from studio-videos; contract test in CI
 - [ ] Org-match validation on link/refresh
-- [ ] Export / idempotent import; integration-tests container (videos API stubbed)
+- [x] Export / idempotent import
+- [ ] integration-tests container (videos API stubbed)
 
 ## Phase 3 — Todoist
 - [ ] Mount studio_core todoist routes + scheduler; playlist → project, todos → tasks
