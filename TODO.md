@@ -37,5 +37,5 @@
 - [x] migration 0003: unique constraint on integration_mappings (2026-06-12)
 - [x] deleted empty app/config.py (2026-06-12)
 - [x] Audit records for item update + reorder (2026-06-14)
-- [ ] Import: document or implement nested-items reconciliation for existing playlists
+- [x] Import: document or implement nested-items reconciliation for existing playlists (2026-06-14)
 - [ ] Commit openapi.json + drift test (videos has the pattern)
