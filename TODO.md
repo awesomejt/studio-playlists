@@ -36,6 +36,6 @@
 - [x] videos_client: raise VideosServiceError on transport errors; routes return 502; 404 only for missing videos (2026-06-12)
 - [x] migration 0003: unique constraint on integration_mappings (2026-06-12)
 - [x] deleted empty app/config.py (2026-06-12)
-- [ ] Audit records for item update + reorder (add/remove are audited; update/reorder are not)
+- [x] Audit records for item update + reorder (2026-06-14)
 - [ ] Import: document or implement nested-items reconciliation for existing playlists
 - [ ] Commit openapi.json + drift test (videos has the pattern)

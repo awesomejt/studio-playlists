@@ -359,6 +359,11 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                 ns.abort(404, "Item not found")
 
             data = request.get_json() or {}
+            before = {
+                "video_ref_id": item.video_ref_id,
+                "cached_title": item.cached_title,
+                "notes": item.notes,
+            }
             if "video_ref_id" in data:
                 video_ref_id = data["video_ref_id"]
                 if video_ref_id is None:
@@ -375,6 +380,18 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             if "notes" in data:
                 item.notes = data["notes"]
 
+            record(
+                organization=org_key,
+                entity_type="playlist_item",
+                entity_id=str(item_id),
+                action="updated",
+                before=before,
+                after={
+                    "video_ref_id": item.video_ref_id,
+                    "cached_title": item.cached_title,
+                    "notes": item.notes,
+                },
+            )
             db.session.commit()
             return item
 
@@ -434,6 +451,9 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             if set(ids) != set(items.keys()):
                 ns.abort(400, "ids must contain exactly the playlist's current item IDs")
 
+            # Capture before-order (sorted by current position)
+            before_order = [i.id for i in sorted(items.values(), key=lambda x: x.position)]
+
             # Two-phase update so SQLite's immediate unique check doesn't fire:
             # phase 1 — move to temporary positions well outside [1..n]
             offset = len(ids) + 1000
@@ -444,6 +464,14 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
             for pos, item_id in enumerate(ids, start=1):
                 items[item_id].position = pos
 
+            record(
+                organization=org_key,
+                entity_type="playlist",
+                entity_id=str(playlist_id),
+                action="reordered_items",
+                before={"order": before_order},
+                after={"order": ids},
+            )
             db.session.commit()
             return {"reordered": len(ids)}, 200
 

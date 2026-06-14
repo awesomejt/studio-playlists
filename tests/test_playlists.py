@@ -310,3 +310,102 @@ def test_reorder_wrong_ids(client, default_org):
         headers=HEADERS,
     )
     assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Audit records — item update and reorder (Q7)
+# ---------------------------------------------------------------------------
+
+
+def _get_audit_model(app):
+    """Return the AuditEvent class already registered with the app's db."""
+    from app.models import db
+    return next(
+        m.class_
+        for m in db.Model.registry.mappers
+        if m.local_table.name == "audit_events"
+    )
+
+
+def test_item_update_creates_audit_record(client, app, default_org):
+    """PUT /playlists/{id}/items/{id} must emit an 'updated' audit event."""
+    p = post_playlist(client, {"title": "Audit Playlist"})
+    item = add_item(client, p["id"], {"title": "Original Title"})
+
+    resp = client.put(
+        f"/playlists/{p['id']}/items/{item['id']}",
+        data=json.dumps({"title": "New Title", "notes": "my note"}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 200
+
+    AuditEvent = _get_audit_model(app)
+    with app.app_context():
+        events = AuditEvent.query.filter_by(
+            entity_type="playlist_item",
+            entity_id=str(item["id"]),
+            action="updated",
+        ).all()
+    assert len(events) == 1
+    assert events[0].changes["before"]["cached_title"] == "Original Title"
+    assert events[0].changes["after"]["cached_title"] == "New Title"
+    assert events[0].changes["after"]["notes"] == "my note"
+
+
+def test_item_update_records_before_state(client, app, default_org):
+    """before dict must reflect state prior to the update, not after."""
+    p = post_playlist(client, {"title": "Before State"})
+    item = add_item(client, p["id"], {"title": "First", "notes": "old note"})
+
+    # First update to set notes
+    client.put(
+        f"/playlists/{p['id']}/items/{item['id']}",
+        data=json.dumps({"notes": "old note"}),
+        headers=HEADERS,
+    )
+    # Second update — changes title only
+    client.put(
+        f"/playlists/{p['id']}/items/{item['id']}",
+        data=json.dumps({"title": "Second"}),
+        headers=HEADERS,
+    )
+
+    AuditEvent = _get_audit_model(app)
+    with app.app_context():
+        events = AuditEvent.query.filter_by(
+            entity_type="playlist_item",
+            entity_id=str(item["id"]),
+            action="updated",
+        ).order_by(AuditEvent.id).all()
+    assert len(events) == 2
+    # Second event's before should have the title from after the first update
+    assert events[1].changes["before"]["cached_title"] == "First"
+    assert events[1].changes["after"]["cached_title"] == "Second"
+
+
+def test_reorder_creates_audit_record(client, app, default_org):
+    """PUT .../items/order must emit a 'reordered_items' audit event on the playlist."""
+    p = post_playlist(client, {"title": "Reorder Audit"})
+    a = add_item(client, p["id"], {"title": "A"})
+    b = add_item(client, p["id"], {"title": "B"})
+    c = add_item(client, p["id"], {"title": "C"})
+
+    new_order = [c["id"], a["id"], b["id"]]
+    resp = client.put(
+        f"/playlists/{p['id']}/items/order",
+        data=json.dumps({"ids": new_order}),
+        headers=HEADERS,
+    )
+    assert resp.status_code == 200
+
+    AuditEvent = _get_audit_model(app)
+    with app.app_context():
+        events = AuditEvent.query.filter_by(
+            entity_type="playlist",
+            entity_id=str(p["id"]),
+            action="reordered_items",
+        ).all()
+    assert len(events) == 1
+    # before should have original insertion order
+    assert events[0].changes["before"]["order"] == [a["id"], b["id"], c["id"]]
+    assert events[0].changes["after"]["order"] == new_order
