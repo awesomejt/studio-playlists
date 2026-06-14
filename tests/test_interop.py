@@ -211,3 +211,59 @@ def test_import_missing_title(client, default_org):
         "/playlists/import", data=json.dumps([{"description": "no title"}]), headers=HEADERS
     )
     assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# R7: item reconciliation on import-update
+# ---------------------------------------------------------------------------
+
+
+def test_import_update_reconciles_items(client, default_org):
+    """Re-importing an existing playlist with 'items' replaces its items."""
+    payload = [{
+        "title": "Reconcile Items",
+        "items": [
+            {"position": 1, "cached_title": "First"},
+            {"position": 2, "cached_title": "Second"},
+        ],
+    }]
+    r1 = client.post("/playlists/import", data=json.dumps(payload), headers=HEADERS).get_json()
+    playlist_id = r1[0]["id"]
+
+    updated_payload = [{
+        "title": "Reconcile Items",
+        "items": [
+            {"position": 1, "cached_title": "Alpha"},
+            {"position": 2, "cached_title": "Beta"},
+            {"position": 3, "cached_title": "Gamma"},
+        ],
+    }]
+    r2 = client.post("/playlists/import", data=json.dumps(updated_payload), headers=HEADERS)
+    assert r2.status_code == 200
+    assert r2.get_json()[0]["action"] == "updated"
+
+    items = client.get(f"/playlists/{playlist_id}/items", headers=HEADERS).get_json()
+    assert len(items) == 3
+    assert [i["cached_title"] for i in items] == ["Alpha", "Beta", "Gamma"]
+
+
+def test_import_update_without_items_key_leaves_items_intact(client, default_org):
+    """Re-importing without 'items' key must not clear existing items."""
+    payload = [{
+        "title": "Keep Items",
+        "items": [{"position": 1, "cached_title": "Keeper"}],
+    }]
+    r1 = client.post("/playlists/import", data=json.dumps(payload), headers=HEADERS).get_json()
+    playlist_id = r1[0]["id"]
+
+    # Re-import same playlist without 'items' key — only title update
+    r2 = client.post(
+        "/playlists/import",
+        data=json.dumps([{"title": "Keep Items", "status": "assembling"}]),
+        headers=HEADERS,
+    )
+    assert r2.status_code == 200
+
+    items = client.get(f"/playlists/{playlist_id}/items", headers=HEADERS).get_json()
+    assert len(items) == 1
+    assert items[0]["cached_title"] == "Keeper"

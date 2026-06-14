@@ -21,9 +21,9 @@ class Organization(db.Model):
     key = db.Column(db.String(100), nullable=False, unique=True)
     display_name = db.Column(db.String(255), nullable=False)
     settings = db.Column(db.JSON, nullable=False, default=dict)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = db.Column(
-        db.DateTime,
+        db.DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
@@ -63,9 +63,9 @@ class Playlist(db.Model):
     youtube_playlist_id = db.Column(db.String(50))
     relative_path = db.Column(db.Text)
     extra = db.Column(db.JSON, nullable=False, default=dict)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = db.Column(
-        db.DateTime,
+        db.DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
@@ -102,11 +102,11 @@ class PlaylistItem(db.Model):
     cached_youtube_video_id = db.Column(db.String(20))
     cached_duration_seconds = db.Column(db.Integer)
     cached_status = db.Column(db.String(50))
-    cache_refreshed_at = db.Column(db.DateTime)
+    cache_refreshed_at = db.Column(db.DateTime(timezone=True))
     notes = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = db.Column(
-        db.DateTime,
+        db.DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )

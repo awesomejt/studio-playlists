@@ -587,6 +587,20 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                         if key in entry:
                             setattr(existing, key, entry[key])
                     db.session.flush()
+                    if "items" in entry:
+                        PlaylistItem.query.filter_by(playlist_id=existing.id).delete()
+                        for pos, item_data in enumerate(entry.get("items") or [], start=1):
+                            cached_title = (
+                                item_data.get("cached_title")
+                                or f"Video #{item_data.get('video_ref_id')}"
+                            )
+                            db.session.add(PlaylistItem(
+                                playlist_id=existing.id,
+                                position=pos,
+                                video_ref_id=item_data.get("video_ref_id"),
+                                cached_title=cached_title,
+                                notes=item_data.get("notes"),
+                            ))
                     results.append({"id": existing.id, "slug": slug, "action": "updated"})
                 else:
                     playlist = Playlist(
