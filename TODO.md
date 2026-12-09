@@ -38,4 +38,11 @@
 - [x] deleted empty app/config.py (2026-06-12)
 - [x] Audit records for item update + reorder (2026-06-14)
 - [x] Import: document or implement nested-items reconciliation for existing playlists (2026-06-14)
-- [ ] Commit openapi.json + drift test (videos has the pattern)
+- [x] Commit openapi.json + drift test (videos has the pattern) (done — tests/test_openapi.py + committed spec exist)
+
+## Review follow-ups (2026-07-12, see ../REPORT.md)
+- [ ] Import create path: `item_data["position"]` raises KeyError → 500 when an item omits position; update path renumbers via enumerate — make both paths tolerate missing positions consistently (routes_playlists.py ~line 627)
+- [ ] Document loudly in /import Swagger description: updating an existing playlist with `items` present is full replacement (delete + recreate, new item IDs) — interacts badly with any future item-level Todoist mappings
+- [ ] Pagination on GET /playlists/ (limit/offset + X-Total-Count)
+- [ ] Adopt shared unique_slug helper from studio-core once it exists (Q2)
+- [ ] Consider `target_publish_at` + calendar support (REPORT.md §3.2) — coordinate with videos/courses
