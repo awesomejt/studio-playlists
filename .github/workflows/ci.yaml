@@ -43,3 +43,62 @@ jobs:
       - name: Pytest
         working-directory: studio-playlists
         run: uv run pytest -q
+
+  postgres-integration:
+    name: Postgres 18 migrations & integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_PASSWORD: studio
+          POSTGRES_DB: studio_playlists_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U studio -d studio_playlists_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout studio-playlists
+        uses: actions/checkout@v4
+        with:
+          path: studio-playlists
+
+      - name: Checkout studio-shared
+        uses: actions/checkout@v4
+        with:
+          repository: awesomejt/studio-shared
+          path: studio-shared
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+
+      - name: Install uv
+        run: python -m pip install uv
+
+      - name: Install dependencies
+        working-directory: studio-playlists
+        run: uv sync --frozen
+
+      - name: Run Alembic migrations & integration tests
+        working-directory: studio-playlists
+        env:
+          DATABASE_URL: postgresql://studio:studio@localhost:5432/studio_playlists_test
+          SERVICE_NAME: studio-playlists-test
+          VIDEOS_API_URL: http://127.0.0.1:5003
+          TODOIST_RECONCILE_ENABLED: "false"
+          API_URL: http://127.0.0.1:5002
+        run: |
+          uv run alembic upgrade head
+          uv run python integration-tests/videos_stub.py &
+          STUB_PID=$!
+          uv run gunicorn -w 1 -b 127.0.0.1:5002 'app:create_app()' &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID $STUB_PID 2>/dev/null || true" EXIT
+          uv run --with httpx pytest integration-tests -q

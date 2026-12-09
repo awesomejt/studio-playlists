@@ -41,8 +41,8 @@
 - [x] Commit openapi.json + drift test (videos has the pattern) (done — tests/test_openapi.py + committed spec exist)
 
 ## Review follow-ups (2026-07-12, see ../REPORT.md)
-- [ ] Import create path: `item_data["position"]` raises KeyError → 500 when an item omits position; update path renumbers via enumerate — make both paths tolerate missing positions consistently (routes_playlists.py ~line 627)
-- [ ] Document loudly in /import Swagger description: updating an existing playlist with `items` present is full replacement (delete + recreate, new item IDs) — interacts badly with any future item-level Todoist mappings
+- [x] Import create path: `item_data["position"]` raises KeyError → 500 when an item omits position; both create and update paths now tolerate missing positions consistently via 1-based enumerate fallback
+- [x] Document loudly in /import Swagger description: updating an existing playlist with `items` present is full replacement (delete + recreate, new item IDs) — interacts badly with any future item-level Todoist mappings
 - [ ] Pagination on GET /playlists/ (limit/offset + X-Total-Count)
 - [ ] Adopt shared unique_slug helper from studio-core once it exists (Q2)
 - [ ] Consider `target_publish_at` + calendar support (REPORT.md §3.2) — coordinate with videos/courses

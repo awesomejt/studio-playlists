@@ -1,11 +1,1171 @@
 {
+  "swagger": "2.0",
   "basePath": "/",
+  "paths": {
+    "/audit/": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/AuditEvent"
+              }
+            }
+          }
+        },
+        "operationId": "list_audit_events",
+        "parameters": [
+          {
+            "in": "query",
+            "description": "Max events to return (default 100, max 500)",
+            "name": "limit",
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "description": "Filter by entity ID",
+            "name": "entity_id",
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "description": "Filter by entity type",
+            "name": "entity_type",
+            "type": "string"
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/audit/{event_id}": {
+      "parameters": [
+        {
+          "name": "event_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/AuditEvent"
+            }
+          }
+        },
+        "operationId": "get_audit_event",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/integrations/todoist/connect": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "operationId": "post___connect",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoistConnectRequest"
+            }
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/integrations/todoist/disconnect": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "operationId": "post___disconnect",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoistConnectRequest"
+            }
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/integrations/todoist/map-projects": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Create Todoist projects for unmapped entities (e",
+        "description": "g. courses).",
+        "operationId": "post___map_projects",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoistMapProjectsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/integrations/todoist/reconcile": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "operationId": "post___reconcile",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoistSyncRequest"
+            }
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/integrations/todoist/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/TodoistStatus"
+            }
+          }
+        },
+        "operationId": "get___status",
+        "parameters": [
+          {
+            "description": "Organization key",
+            "required": true,
+            "name": "organization",
+            "type": "string",
+            "in": "query"
+          },
+          {
+            "description": "test or prod",
+            "required": false,
+            "name": "environment",
+            "type": "string",
+            "in": "query"
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/integrations/todoist/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "operationId": "post___sync",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoistSyncRequest"
+            }
+          }
+        ],
+        "tags": [
+          "integrations/todoist"
+        ]
+      }
+    },
+    "/playlists/": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Playlist"
+            }
+          }
+        },
+        "operationId": "post_playlist_list",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/PlaylistCreate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Playlist"
+              }
+            }
+          }
+        },
+        "operationId": "get_playlist_list",
+        "parameters": [
+          {
+            "description": "Filter by status",
+            "name": "status",
+            "type": "string",
+            "in": "query"
+          },
+          {
+            "description": "Filter by visibility",
+            "name": "visibility",
+            "type": "string",
+            "in": "query"
+          },
+          {
+            "description": "Search title",
+            "name": "q",
+            "type": "string",
+            "in": "query"
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/import": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Idempotent import \u2014 upserts on org+slug",
+        "description": "WARNING: When updating an existing playlist with ``items`` present,\nexisting items are fully replaced (deleted and recreated with new IDs).\nOmit ``items`` to leave existing items intact.",
+        "operationId": "post_playlist_import",
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Playlist"
+            }
+          }
+        },
+        "operationId": "get_playlist_detail",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      },
+      "delete": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "204": {
+            "description": "Deleted"
+          }
+        },
+        "operationId": "delete_playlist_detail",
+        "tags": [
+          "playlists"
+        ]
+      },
+      "put": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Playlist"
+            }
+          }
+        },
+        "operationId": "put_playlist_detail",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/PlaylistUpdate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/archive": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "post": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Playlist"
+            }
+          }
+        },
+        "operationId": "post_playlist_archive",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/export": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          }
+        },
+        "operationId": "get_playlist_export",
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/items": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "post": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "201": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/PlaylistItem"
+            }
+          }
+        },
+        "operationId": "post_playlist_item_list",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/PlaylistItemAdd"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      },
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/PlaylistItem"
+              }
+            }
+          }
+        },
+        "operationId": "get_playlist_item_list",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/items/order": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "put": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          }
+        },
+        "operationId": "put_playlist_item_order",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/PlaylistItemOrder"
+            }
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/items/{item_id}": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "delete": {
+        "responses": {
+          "404": {
+            "description": "Item not found"
+          },
+          "204": {
+            "description": "Removed"
+          }
+        },
+        "operationId": "delete_playlist_item_detail",
+        "tags": [
+          "playlists"
+        ]
+      },
+      "put": {
+        "responses": {
+          "404": {
+            "description": "Item not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/PlaylistItem"
+            }
+          }
+        },
+        "operationId": "put_playlist_item_detail",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/PlaylistItemUpdate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/playlists/{playlist_id}/refresh-items": {
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "post": {
+        "responses": {
+          "404": {
+            "description": "Playlist not found"
+          }
+        },
+        "operationId": "post_playlist_refresh_items",
+        "tags": [
+          "playlists"
+        ]
+      }
+    },
+    "/settings/": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Setting"
+              }
+            }
+          }
+        },
+        "operationId": "list_settings",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/settings/{key}": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Setting"
+            }
+          }
+        },
+        "operationId": "get_setting",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Setting"
+            }
+          }
+        },
+        "operationId": "update_setting",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/SettingUpdate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/todos/": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Todo"
+            }
+          }
+        },
+        "operationId": "create_todo",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoCreate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "todos"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Todo"
+              }
+            }
+          }
+        },
+        "operationId": "list_todos",
+        "parameters": [
+          {
+            "in": "query",
+            "description": "Parent entity ID (required)",
+            "name": "entity_id",
+            "type": "string"
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "todos"
+        ]
+      }
+    },
+    "/todos/{todo_id}": {
+      "parameters": [
+        {
+          "name": "todo_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "get": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Todo"
+            }
+          }
+        },
+        "operationId": "get_todo",
+        "parameters": [
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "todos"
+        ]
+      },
+      "delete": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "204": {
+            "description": "Deleted"
+          }
+        },
+        "operationId": "delete_todo",
+        "tags": [
+          "todos"
+        ]
+      },
+      "put": {
+        "responses": {
+          "404": {
+            "description": "Not found"
+          },
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Todo"
+            }
+          }
+        },
+        "operationId": "update_todo",
+        "parameters": [
+          {
+            "name": "payload",
+            "required": true,
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/TodoUpdate"
+            }
+          },
+          {
+            "name": "X-Fields",
+            "in": "header",
+            "type": "string",
+            "format": "mask",
+            "description": "An optional fields mask"
+          }
+        ],
+        "tags": [
+          "todos"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Studio Playlists API",
+    "version": "1.0",
+    "description": "studio-api API"
+  },
+  "produces": [
+    "application/json"
+  ],
   "consumes": [
     "application/json"
   ],
+  "tags": [
+    {
+      "name": "playlists",
+      "description": "Playlist management"
+    },
+    {
+      "name": "audit",
+      "description": "Audit trail and change history"
+    },
+    {
+      "name": "todos",
+      "description": "To-do items"
+    },
+    {
+      "name": "settings",
+      "description": "Application settings"
+    },
+    {
+      "name": "integrations/todoist",
+      "description": "Todoist integration"
+    }
+  ],
   "definitions": {
+    "PlaylistCreate": {
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "youtube_playlist_id": {
+          "type": "string"
+        },
+        "relative_path": {
+          "type": "string"
+        },
+        "extra": {
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Playlist": {
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "organization_id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string",
+          "readOnly": true
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "youtube_playlist_id": {
+          "type": "string"
+        },
+        "relative_path": {
+          "type": "string"
+        },
+        "extra": {
+          "type": "object"
+        },
+        "items": {
+          "type": "array",
+          "readOnly": true,
+          "items": {
+            "$ref": "#/definitions/PlaylistItem"
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
+    "PlaylistItem": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "playlist_id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "position": {
+          "type": "integer"
+        },
+        "video_ref_id": {
+          "type": "integer"
+        },
+        "cached_title": {
+          "type": "string"
+        },
+        "cached_youtube_video_id": {
+          "type": "string"
+        },
+        "cached_duration_seconds": {
+          "type": "integer"
+        },
+        "cached_status": {
+          "type": "string"
+        },
+        "cache_refreshed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
+    "PlaylistUpdate": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "youtube_playlist_id": {
+          "type": "string"
+        },
+        "relative_path": {
+          "type": "string"
+        },
+        "extra": {
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "PlaylistItemAdd": {
+      "properties": {
+        "video_ref_id": {
+          "type": "integer",
+          "description": "Link by ID; omit for placeholder"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title (required for placeholders)"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PlaylistItemUpdate": {
+      "properties": {
+        "video_ref_id": {
+          "type": "integer",
+          "description": "Link a placeholder to a video"
+        },
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PlaylistItemOrder": {
+      "required": [
+        "ids"
+      ],
+      "properties": {
+        "ids": {
+          "type": "array",
+          "description": "Ordered item IDs",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "type": "object"
+    },
     "AuditEvent": {
       "properties": {
+        "id": {
+          "type": "integer",
+          "readOnly": true
+        },
+        "organization": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string"
+        },
+        "entity_id": {
+          "type": "string"
+        },
         "action": {
           "type": "string"
         },
@@ -16,1383 +1176,224 @@
           "type": "object"
         },
         "created_at": {
+          "type": "string",
           "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
+    "TodoCreate": {
+      "required": [
+        "entity_id",
+        "title"
+      ],
+      "properties": {
         "entity_id": {
-          "type": "string"
-        },
-        "entity_type": {
-          "type": "string"
-        },
-        "id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "organization": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "Playlist": {
-      "properties": {
-        "created_at": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "extra": {
-          "type": "object"
-        },
-        "id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "items": {
-          "items": {
-            "$ref": "#/definitions/PlaylistItem"
-          },
-          "readOnly": true,
-          "type": "array"
-        },
-        "organization_id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "relative_path": {
-          "type": "string"
-        },
-        "slug": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
+          "type": "integer",
+          "description": "Parent entity ID"
         },
         "title": {
           "type": "string"
-        },
-        "updated_at": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "visibility": {
-          "type": "string"
-        },
-        "youtube_playlist_id": {
-          "type": "string"
         }
       },
+      "type": "object"
+    },
+    "Todo": {
       "required": [
         "title"
       ],
-      "type": "object"
-    },
-    "PlaylistCreate": {
       "properties": {
-        "description": {
-          "type": "string"
-        },
-        "extra": {
-          "type": "object"
-        },
-        "relative_path": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "type": "string"
-        },
-        "youtube_playlist_id": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "title"
-      ],
-      "type": "object"
-    },
-    "PlaylistItem": {
-      "properties": {
-        "cache_refreshed_at": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "cached_duration_seconds": {
-          "type": "integer"
-        },
-        "cached_status": {
-          "type": "string"
-        },
-        "cached_title": {
-          "type": "string"
-        },
-        "cached_youtube_video_id": {
-          "type": "string"
-        },
-        "created_at": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
         "id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "notes": {
-          "type": "string"
+          "type": "integer",
+          "readOnly": true
         },
         "playlist_id": {
-          "readOnly": true,
-          "type": "integer"
+          "type": "integer",
+          "readOnly": true
         },
-        "position": {
-          "type": "integer"
+        "title": {
+          "type": "string"
+        },
+        "is_completed": {
+          "type": "boolean",
+          "default": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
         },
         "updated_at": {
+          "type": "string",
           "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "video_ref_id": {
-          "type": "integer"
+          "readOnly": true
         }
       },
       "type": "object"
     },
-    "PlaylistItemAdd": {
+    "TodoUpdate": {
       "properties": {
-        "notes": {
-          "type": "string"
-        },
-        "title": {
-          "description": "Title (required for placeholders)",
-          "type": "string"
-        },
-        "video_ref_id": {
-          "description": "Link by ID; omit for placeholder",
-          "type": "integer"
-        }
-      },
-      "type": "object"
-    },
-    "PlaylistItemOrder": {
-      "properties": {
-        "ids": {
-          "description": "Ordered item IDs",
-          "items": {
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "ids"
-      ],
-      "type": "object"
-    },
-    "PlaylistItemUpdate": {
-      "properties": {
-        "notes": {
-          "type": "string"
-        },
         "title": {
           "type": "string"
         },
-        "video_ref_id": {
-          "description": "Link a placeholder to a video",
-          "type": "integer"
-        }
-      },
-      "type": "object"
-    },
-    "PlaylistUpdate": {
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "extra": {
-          "type": "object"
-        },
-        "relative_path": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "type": "string"
-        },
-        "youtube_playlist_id": {
-          "type": "string"
+        "is_completed": {
+          "type": "boolean"
         }
       },
       "type": "object"
     },
     "Setting": {
       "properties": {
+        "key": {
+          "type": "string",
+          "readOnly": true
+        },
+        "value": {
+          "type": "object",
+          "description": "JSON value"
+        },
         "description": {
           "type": "string"
         },
-        "key": {
-          "readOnly": true,
-          "type": "string"
-        },
         "updated_at": {
+          "type": "string",
           "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "value": {
-          "description": "JSON value",
-          "type": "object"
+          "readOnly": true
         }
       },
       "type": "object"
     },
     "SettingUpdate": {
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "value": {
-          "description": "New JSON value",
-          "type": "object"
-        }
-      },
       "required": [
         "value"
       ],
-      "type": "object"
-    },
-    "Todo": {
       "properties": {
-        "created_at": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
+        "value": {
+          "type": "object",
+          "description": "New JSON value"
         },
-        "id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "is_completed": {
-          "default": false,
-          "type": "boolean"
-        },
-        "playlist_id": {
-          "readOnly": true,
-          "type": "integer"
-        },
-        "title": {
-          "type": "string"
-        },
-        "updated_at": {
-          "format": "date-time",
-          "readOnly": true,
+        "description": {
           "type": "string"
         }
       },
-      "required": [
-        "title"
-      ],
       "type": "object"
     },
-    "TodoCreate": {
+    "TodoistStatus": {
       "properties": {
-        "entity_id": {
-          "description": "Parent entity ID",
-          "type": "integer"
-        },
-        "title": {
+        "provider": {
           "type": "string"
-        }
-      },
-      "required": [
-        "entity_id",
-        "title"
-      ],
-      "type": "object"
-    },
-    "TodoUpdate": {
-      "properties": {
-        "is_completed": {
+        },
+        "organization": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "connected": {
           "type": "boolean"
         },
-        "title": {
+        "has_token": {
+          "type": "boolean"
+        },
+        "reachable": {
+          "type": "boolean"
+        },
+        "project_count": {
+          "type": "integer"
+        },
+        "error": {
           "type": "string"
         }
       },
       "type": "object"
     },
     "TodoistConnectRequest": {
+      "required": [
+        "organization"
+      ],
       "properties": {
+        "organization": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "example": "test",
+          "enum": [
+            "test",
+            "prod"
+          ]
+        },
         "account_label": {
           "type": "string"
         },
         "api_token": {
           "type": "string"
-        },
-        "environment": {
-          "enum": [
-            "test",
-            "prod"
-          ],
-          "example": "test",
-          "type": "string"
-        },
-        "organization": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "organization"
-      ],
-      "type": "object"
-    },
-    "TodoistMapProjectsRequest": {
-      "properties": {
-        "dry_run": {
-          "default": true,
-          "type": "boolean"
-        },
-        "entities": {
-          "description": "List of {entity_type, entity_id, name} dicts to map to Todoist projects",
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "environment": {
-          "enum": [
-            "test",
-            "prod"
-          ],
-          "example": "test",
-          "type": "string"
-        },
-        "organization": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "entities",
-        "organization"
-      ],
-      "type": "object"
-    },
-    "TodoistStatus": {
-      "properties": {
-        "connected": {
-          "type": "boolean"
-        },
-        "environment": {
-          "type": "string"
-        },
-        "error": {
-          "type": "string"
-        },
-        "has_token": {
-          "type": "boolean"
-        },
-        "organization": {
-          "type": "string"
-        },
-        "project_count": {
-          "type": "integer"
-        },
-        "provider": {
-          "type": "string"
-        },
-        "reachable": {
-          "type": "boolean"
         }
       },
       "type": "object"
     },
     "TodoistSyncRequest": {
-      "properties": {
-        "dry_run": {
-          "default": true,
-          "type": "boolean"
-        },
-        "environment": {
-          "enum": [
-            "test",
-            "prod"
-          ],
-          "example": "test",
-          "type": "string"
-        },
-        "organization": {
-          "type": "string"
-        }
-      },
       "required": [
         "organization"
       ],
+      "properties": {
+        "organization": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "example": "test",
+          "enum": [
+            "test",
+            "prod"
+          ]
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "type": "object"
+    },
+    "TodoistMapProjectsRequest": {
+      "required": [
+        "entities",
+        "organization"
+      ],
+      "properties": {
+        "organization": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "example": "test",
+          "enum": [
+            "test",
+            "prod"
+          ]
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": true
+        },
+        "entities": {
+          "type": "array",
+          "description": "List of {entity_type, entity_id, name} dicts to map to Todoist projects",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
       "type": "object"
     }
   },
-  "info": {
-    "description": "studio-playlists-test API",
-    "title": "Studio Playlists API",
-    "version": "1.0"
-  },
-  "paths": {
-    "/audit/": {
-      "get": {
-        "operationId": "list_audit_events",
-        "parameters": [
-          {
-            "description": "Max events to return (default 100, max 500)",
-            "in": "query",
-            "name": "limit",
-            "type": "string"
-          },
-          {
-            "description": "Filter by entity ID",
-            "in": "query",
-            "name": "entity_id",
-            "type": "string"
-          },
-          {
-            "description": "Filter by entity type",
-            "in": "query",
-            "name": "entity_type",
-            "type": "string"
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "items": {
-                "$ref": "#/definitions/AuditEvent"
-              },
-              "type": "array"
-            }
-          }
-        },
-        "tags": [
-          "audit"
-        ]
-      }
-    },
-    "/audit/{event_id}": {
-      "get": {
-        "operationId": "get_audit_event",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/AuditEvent"
-            }
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "audit"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "event_id",
-          "required": true,
-          "type": "integer"
-        }
-      ]
-    },
-    "/integrations/todoist/connect": {
-      "post": {
-        "operationId": "post___connect",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoistConnectRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/integrations/todoist/disconnect": {
-      "post": {
-        "operationId": "post___disconnect",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoistConnectRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/integrations/todoist/map-projects": {
-      "post": {
-        "description": "g. courses).",
-        "operationId": "post___map_projects",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoistMapProjectsRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "summary": "Create Todoist projects for unmapped entities (e",
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/integrations/todoist/reconcile": {
-      "post": {
-        "operationId": "post___reconcile",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoistSyncRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/integrations/todoist/status": {
-      "get": {
-        "operationId": "get___status",
-        "parameters": [
-          {
-            "description": "Organization key",
-            "in": "query",
-            "name": "organization",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "description": "test or prod",
-            "in": "query",
-            "name": "environment",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/TodoistStatus"
-            }
-          }
-        },
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/integrations/todoist/sync": {
-      "post": {
-        "operationId": "post___sync",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoistSyncRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "tags": [
-          "integrations/todoist"
-        ]
-      }
-    },
-    "/playlists/": {
-      "get": {
-        "operationId": "get_playlist_list",
-        "parameters": [
-          {
-            "description": "Filter by status",
-            "in": "query",
-            "name": "status",
-            "type": "string"
-          },
-          {
-            "description": "Filter by visibility",
-            "in": "query",
-            "name": "visibility",
-            "type": "string"
-          },
-          {
-            "description": "Search title",
-            "in": "query",
-            "name": "q",
-            "type": "string"
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "items": {
-                "$ref": "#/definitions/Playlist"
-              },
-              "type": "array"
-            }
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "post": {
-        "operationId": "post_playlist_list",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/PlaylistCreate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Playlist"
-            }
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/import": {
-      "post": {
-        "operationId": "post_playlist_import",
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        },
-        "summary": "Idempotent import \u2014 upserts on org+slug",
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}": {
-      "delete": {
-        "operationId": "delete_playlist_detail",
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "get": {
-        "operationId": "get_playlist_detail",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Playlist"
-            }
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "put": {
-        "operationId": "put_playlist_detail",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/PlaylistUpdate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Playlist"
-            }
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}/archive": {
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "post": {
-        "operationId": "post_playlist_archive",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Playlist"
-            }
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}/export": {
-      "get": {
-        "operationId": "get_playlist_export",
-        "responses": {
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ]
-    },
-    "/playlists/{playlist_id}/items": {
-      "get": {
-        "operationId": "get_playlist_item_list",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "items": {
-                "$ref": "#/definitions/PlaylistItem"
-              },
-              "type": "array"
-            }
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "post": {
-        "operationId": "post_playlist_item_list",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/PlaylistItemAdd"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/PlaylistItem"
-            }
-          },
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}/items/order": {
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "put": {
-        "operationId": "put_playlist_item_order",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/PlaylistItemOrder"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}/items/{item_id}": {
-      "delete": {
-        "operationId": "delete_playlist_item_detail",
-        "responses": {
-          "204": {
-            "description": "Removed"
-          },
-          "404": {
-            "description": "Item not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        },
-        {
-          "in": "path",
-          "name": "item_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "put": {
-        "operationId": "put_playlist_item_detail",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/PlaylistItemUpdate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/PlaylistItem"
-            }
-          },
-          "404": {
-            "description": "Item not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/playlists/{playlist_id}/refresh-items": {
-      "parameters": [
-        {
-          "in": "path",
-          "name": "playlist_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "post": {
-        "operationId": "post_playlist_refresh_items",
-        "responses": {
-          "404": {
-            "description": "Playlist not found"
-          }
-        },
-        "tags": [
-          "playlists"
-        ]
-      }
-    },
-    "/settings/": {
-      "get": {
-        "operationId": "list_settings",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "items": {
-                "$ref": "#/definitions/Setting"
-              },
-              "type": "array"
-            }
-          }
-        },
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/settings/{key}": {
-      "get": {
-        "operationId": "get_setting",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Setting"
-            }
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "settings"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "key",
-          "required": true,
-          "type": "string"
-        }
-      ],
-      "put": {
-        "operationId": "update_setting",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/SettingUpdate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Setting"
-            }
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/todos/": {
-      "get": {
-        "operationId": "list_todos",
-        "parameters": [
-          {
-            "description": "Parent entity ID (required)",
-            "in": "query",
-            "name": "entity_id",
-            "type": "string"
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "items": {
-                "$ref": "#/definitions/Todo"
-              },
-              "type": "array"
-            }
-          }
-        },
-        "tags": [
-          "todos"
-        ]
-      },
-      "post": {
-        "operationId": "create_todo",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoCreate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Todo"
-            }
-          }
-        },
-        "tags": [
-          "todos"
-        ]
-      }
-    },
-    "/todos/{todo_id}": {
-      "delete": {
-        "operationId": "delete_todo",
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "todos"
-        ]
-      },
-      "get": {
-        "operationId": "get_todo",
-        "parameters": [
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Todo"
-            }
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "todos"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "todo_id",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "put": {
-        "operationId": "update_todo",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "payload",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/TodoUpdate"
-            }
-          },
-          {
-            "description": "An optional fields mask",
-            "format": "mask",
-            "in": "header",
-            "name": "X-Fields",
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "schema": {
-              "$ref": "#/definitions/Todo"
-            }
-          },
-          "404": {
-            "description": "Not found"
-          }
-        },
-        "tags": [
-          "todos"
-        ]
-      }
-    }
-  },
-  "produces": [
-    "application/json"
-  ],
   "responses": {
-    "MaskError": {
-      "description": "When any error occurs on mask"
-    },
     "ParseError": {
       "description": "When a mask can't be parsed"
+    },
+    "MaskError": {
+      "description": "When any error occurs on mask"
     }
-  },
-  "swagger": "2.0",
-  "tags": [
-    {
-      "description": "Playlist management",
-      "name": "playlists"
-    },
-    {
-      "description": "Audit trail and change history",
-      "name": "audit"
-    },
-    {
-      "description": "To-do items",
-      "name": "todos"
-    },
-    {
-      "description": "Application settings",
-      "name": "settings"
-    },
-    {
-      "description": "Todoist integration",
-      "name": "integrations/todoist"
-    }
-  ]
+  }
 }

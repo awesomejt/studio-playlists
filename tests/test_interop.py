@@ -185,6 +185,27 @@ def test_import_with_items(client, default_org):
     assert items[0]["video_ref_id"] == 10
 
 
+def test_import_create_without_item_positions(client, default_org):
+    """Items omitting 'position' on create default to 1-based list order."""
+    payload = [{
+        "title": "No Positions",
+        "items": [
+            {"video_ref_id": 10, "cached_title": "First"},
+            {"cached_title": "Second"},
+        ],
+    }]
+    resp = client.post("/playlists/import", data=json.dumps(payload), headers=HEADERS)
+    assert resp.status_code == 200
+    result = resp.get_json()[0]
+    assert result["action"] == "created"
+
+    items = client.get(f"/playlists/{result['id']}/items", headers=HEADERS).get_json()
+    assert [(i["position"], i["cached_title"]) for i in items] == [
+        (1, "First"),
+        (2, "Second"),
+    ]
+
+
 def test_import_preserves_migrated_from_id(client, default_org):
     payload = [{
         "title": "Migrated Playlist",

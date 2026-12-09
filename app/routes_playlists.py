@@ -555,7 +555,12 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
     @ns.route("/import")
     class PlaylistImport(Resource):
         def post(self):
-            """Idempotent import — upserts on org+slug."""
+            """Idempotent import — upserts on org+slug.
+
+            WARNING: When updating an existing playlist with ``items`` present,
+            existing items are fully replaced (deleted and recreated with new IDs).
+            Omit ``items`` to leave existing items intact.
+            """
             org_key = request_organization()
             org = _get_org_or_abort(ns, org_key)
 
@@ -594,9 +599,10 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                                 item_data.get("cached_title")
                                 or f"Video #{item_data.get('video_ref_id')}"
                             )
+                            item_pos = item_data.get("position")
                             db.session.add(PlaylistItem(
                                 playlist_id=existing.id,
-                                position=pos,
+                                position=item_pos if item_pos is not None else pos,
                                 video_ref_id=item_data.get("video_ref_id"),
                                 cached_title=cached_title,
                                 notes=item_data.get("notes"),
@@ -617,14 +623,15 @@ def make_namespace(record, *, path: str = "/playlists") -> Namespace:
                     db.session.add(playlist)
                     db.session.flush()
 
-                    for item_data in (entry.get("items") or []):
+                    for pos, item_data in enumerate(entry.get("items") or [], start=1):
                         cached_title = (
                             item_data.get("cached_title")
                             or f"Video #{item_data.get('video_ref_id')}"
                         )
+                        item_pos = item_data.get("position")
                         item = PlaylistItem(
                             playlist_id=playlist.id,
-                            position=item_data["position"],
+                            position=item_pos if item_pos is not None else pos,
                             video_ref_id=item_data.get("video_ref_id"),
                             cached_title=cached_title,
                             notes=item_data.get("notes"),
